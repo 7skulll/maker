@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Maker · 杠杆怎样放大权益亏损</title>
+<style>{% include "leverage.css" %}</style>
+</head>
+<body>
+<svg viewBox="0 0 1920 1080" role="img" aria-label="同样的资产损失，对比两组不同的权益跌幅">
+  <defs>
+    <clipPath id="stage"><rect x="0" y="192" width="1920" height="700"/></clipPath>
+    <marker id="tip" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto-start-reverse">
+      <path d="M0 0 L5 3 L0 6" fill="none" stroke="var(--theme-change)"/>
+    </marker>
+  </defs>
+  <path class="rule" d="M110 170 H1810 M110 910 H1810"/>
+  <text class="heading" x="110" y="132">杠杆怎样放大权益亏损</text>
+  <g clip-path="url(#stage)">
+    <g id="world"></g>
+    <g id="annotations"></g>
+  </g>
+  <g id="comparison" visibility="hidden" text-anchor="middle">
+    <text class="number equity" data-label="" x="550" y="839">权益跌幅 10%</text>
+    <text class="number equity" data-label="" x="1370" y="839">权益跌幅 50%</text>
+  </g>
+  <text id="caption" x="960" y="983" text-anchor="middle"></text>
+</svg>
+<script>{% include "camera2d.js" %}</script>
+<script>{% include "leverage.js" %}</script>
+</body>
+</html>

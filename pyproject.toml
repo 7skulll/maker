@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maker"
+version = "0.1.0"
+description = "Media production system for short videos, graphic cards, and articles"
+requires-python = ">=3.11"
+dependencies = [
+    "7skulll-libs[image,outline] @ git+https://github.com/7skulll/libs.git@e55999f0cdf7342acc6b15b223472e407462df3c",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "python-multipart>=0.0.12,<1",
+    "sse-starlette>=2.1,<3",
+    "jinja2>=3.1,<4",
+    "filetype>=1.2,<2",
+    "httpx>=0.27,<1",
+    "typer>=0.12,<1",
+    "playwright>=1.48,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9",
+    "pytest-asyncio>=0.24,<1",
+]
+
+[project.scripts]
+maker-api = "maker.api.app:run_cli"
+maker-worker = "maker.jobs.worker:run_cli"
+maker = "maker.cli.main:app"
+
+[tool.setuptools.packages.find]
+include = ["maker*"]
+
+[tool.setuptools.package-data]
+"maker.renderers" = ["templates/*.html", "templates/*.css", "templates/*.js", "templates/motion_blocks/*.html"]
+"maker.web" = ["*.html", "*.js", "*.css"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"

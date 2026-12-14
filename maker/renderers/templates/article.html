@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    body {
+      font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      margin: 0;
+      padding: 32px 20px;
+    }
+    article {
+      max-width: {{ max_width_px }}px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 40px 44px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    }
+    h1 { font-size: 34px; line-height: 1.25; margin-bottom: 10px; }
+    .subtitle { color: #6e6e73; font-size: 16px; margin-bottom: 28px; }
+    section { margin-bottom: 32px; }
+    h2 { font-size: 24px; margin-bottom: 12px; color: #14213d; }
+    p, li { font-size: 16px; line-height: 1.75; color: #333; }
+    figure { margin: 18px 0; }
+    figure img { width: 100%; border-radius: 12px; display: block; }
+    figcaption { font-size: 13px; color: #6e6e73; margin-top: 6px; text-align: center; }
+  </style>
+</head>
+<body>
+  <article>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
+    {% for sec in sections %}
+    <section id="{{ sec.section_id }}">
+      <h2>{{ sec.heading }}</h2>
+      {% if sec.image_data_uri %}
+      <figure>
+        <img src="{{ sec.image_data_uri }}" alt="{{ sec.alt_text }}" />
+        {% if sec.alt_text %}<figcaption>{{ sec.alt_text }}</figcaption>{% endif %}
+      </figure>
+      {% endif %}
+      <div class="section-body">{{ sec.body_html | safe }}</div>
+    </section>
+    {% endfor %}
+  </article>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    {% if font_data_uri %}
+    @font-face {
+      font-family: "MakerCustomFont";
+      src: url("{{ font_data_uri }}");
+    }
+    {% endif %}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: {{ width_px }}px;
+      height: {{ height_px }}px;
+      overflow: hidden;
+      font-family: {% if font_data_uri %}"MakerCustomFont", {% endif %}-apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(155deg, #f8f6f1 0%, #efe9dc 100%);
+      color: #1f2421;
+    }
+    .card {
+      width: {{ width_px }}px;
+      height: {{ height_px }}px;
+      padding: {{ pad_px }}px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: {{ gap_px }}px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: {{ meta_px }}px;
+      color: #6b705c;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge {
+      background: #2b2d42;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .media-box {
+      width: 100%;
+      height: {{ media_h_px }}px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #dde5b6;
+      box-shadow: 0 12px 32px rgba(31, 36, 33, 0.12);
+      flex-shrink: 0;
+    }
+    .media-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .text-block {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+    }
+    .headline {
+      font-size: {{ headline_px }}px;
+      line-height: 1.25;
+      font-weight: 800;
+      color: #14213d;
+      word-break: break-word;
+    }
+    .body {
+      font-size: {{ body_px }}px;
+      line-height: 1.55;
+      color: #343a40;
+      word-break: break-word;
+      white-space: pre-wrap;
+      overflow: hidden;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px solid rgba(31, 36, 33, 0.12);
+      padding-top: 16px;
+      font-size: {{ meta_px }}px;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card-root">
+    <div class="header">
+      <span class="badge">{{ page.page_id }}</span>
+      <span>{{ page.footer }}</span>
+    </div>
+    {% if image_data_uri %}
+    <div class="media-box">
+      <img src="{{ image_data_uri }}" alt="{{ page.alt_text }}" />
+    </div>
+    {% endif %}
+    <div class="text-block" id="text-block">
+      <h1 class="headline" id="headline">{{ page.headline }}</h1>
+      {% if page.body %}
+      <p class="body" id="body">{{ page.body }}</p>
+      {% endif %}
+    </div>
+    <div class="footer">
+      <span>{{ page.template }}</span>
+      <span>{{ page.order }} / {{ total_pages }}</span>
+    </div>
+  </div>
+</body>
+</html>

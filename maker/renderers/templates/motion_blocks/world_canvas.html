@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--theme-bg); color: var(--theme-text); font-family: var(--theme-font-sans); }
+.stage { width: 100vw; height: 100vh; container-type: size; position: relative; overflow: hidden; }
+.layer { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.bg-grid {
+  width: 240%; height: 240%; left: -70%; top: -70%; position: absolute;
+  background-image:
+    linear-gradient(to right, rgba(148,163,184,0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148,163,184,0.08) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+.world-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.world-node {
+  position: absolute; transform: translate(-50%, -50%);
+  background: var(--theme-surface); border: 1.5px solid var(--theme-border);
+  border-radius: var(--theme-radius-md); padding: 2.2cqmin 3cqmin; min-width: 24cqmin;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+.world-node.accent { border-color: var(--theme-accent); }
+.node-label { font-size: 2.4cqmin; color: var(--theme-text-muted); letter-spacing: 0.04em; margin-bottom: 0.6cqmin; }
+.node-value { font-size: 4.4cqmin; font-weight: 700; font-family: var(--theme-font-mono); color: var(--theme-text); }
+.world-node.accent .node-value { color: var(--theme-accent); }
+.fg-orb {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--theme-accent) 0%, transparent 70%);
+  opacity: 0.14;
+}
+.hud {
+  position: absolute; left: 6%; right: 6%; top: 7%; display: flex;
+  justify-content: space-between; align-items: flex-start; pointer-events: none;
+}
+.hud-title-box { max-width: 72%; }
+.hud-tag {
+  display: inline-block; font-size: 2cqmin; font-family: var(--theme-font-mono);
+  letter-spacing: 0.14em; color: var(--theme-accent); margin-bottom: 1cqmin;
+}
+.hud-title { font-size: 5cqmin; font-weight: 700; line-height: 1.15; }
+.hud-sub { font-size: 2.4cqmin; color: var(--theme-text-muted); margin-top: 0.8cqmin; }
+.hud-frame { font-family: var(--theme-font-mono); font-size: 2cqmin; color: var(--theme-text-muted); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="layer" id="layer-bg"><div class="bg-grid"></div></div>
+  <div class="layer" id="layer-world">
+    <svg class="world-svg" id="world-svg"></svg>
+    <div id="world-nodes"></div>
+  </div>
+  <div class="layer" id="layer-fg">
+    <div class="fg-orb" style="width: 36cqmin; height: 36cqmin; left: 10%; top: 68%;"></div>
+    <div class="fg-orb" style="width: 28cqmin; height: 28cqmin; left: 74%; top: 14%;"></div>
+  </div>
+  <div class="hud" id="hud" data-safe-zone="true" data-overflow-check="true">
+    <div class="hud-title-box">
+      <div class="hud-tag" id="hud-tag"></div>
+      <div class="hud-title" id="hud-title"></div>
+      <div class="hud-sub" id="hud-sub"></div>
+    </div>
+    <div class="hud-frame" id="hud-frame"></div>
+  </div>
+</div>
+<script>
+const CFG = {{ config_json | safe }};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const easeInOutCubic = (t) => {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+function evalCamera(frame, keyframes, vw, vh) {
+  const cx0 = vw * 0.5, cy0 = vh * 0.5;
+  if (!keyframes || keyframes.length === 0) {
+    return { x: cx0, y: cy0, zoom: 1.0, rotation: 0.0 };
+  }
+  const sorted = [...keyframes].sort((a, b) => (a.frame || 0) - (b.frame || 0));
+  if (frame <= (sorted[0].frame || 0)) {
+    const k = sorted[0];
+    return { x: k.x ?? cx0, y: k.y ?? cy0, zoom: k.zoom ?? 1.0, rotation: k.rotation_deg ?? 0.0 };
+  }
+  const last = sorted[sorted.length - 1];
+  if (frame >= (last.frame || 0)) {
+    return { x: last.x ?? cx0, y: last.y ?? cy0, zoom: last.zoom ?? 1.0, rotation: last.rotation_deg ?? 0.0 };
+  }
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i], b = sorted[i + 1];
+    const fa = a.frame || 0, fb = b.frame || 0;
+    if (frame >= fa && frame <= fb) {
+      const t = fb === fa ? 1 : easeInOutCubic((frame - fa) / (fb - fa));
+      const za = a.zoom ?? 1.0, zb = b.zoom ?? 1.0;
+      const logZ = Math.log(Math.max(0.05, za)) * (1 - t) + Math.log(Math.max(0.05, zb)) * t;
+      return {
+        x: (a.x ?? cx0) + ((b.x ?? cx0) - (a.x ?? cx0)) * t,
+        y: (a.y ?? cy0) + ((b.y ?? cy0) - (a.y ?? cy0)) * t,
+        zoom: Math.exp(logZ),
+        rotation: (a.rotation_deg ?? 0) + ((b.rotation_deg ?? 0) - (a.rotation_deg ?? 0)) * t,
+      };
+    }
+  }
+  return { x: cx0, y: cy0, zoom: 1.0, rotation: 0.0 };
+}
+
+function buildTransform(cam, depth, vw, vh) {
+  const cx = vw * 0.5, cy = vh * 0.5;
+  const dx = (cam.x - cx) * depth;
+  const dy = (cam.y - cy) * depth;
+  const z = 1 + (cam.zoom - 1) * depth;
+  const rot = cam.rotation * depth;
+  const tx = cx - (cx + dx) * z;
+  const ty = cy - (cy + dy) * z;
+  return `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${z.toFixed(4)}) rotate(${rot.toFixed(3)}deg)`;
+}
+
+function renderStaticDom(p) {
+  document.getElementById('hud-tag').textContent = p.hud_tag || '';
+  document.getElementById('hud-title').textContent = p.title || '';
+  document.getElementById('hud-sub').textContent = p.subtitle || '';
+  const nodes = p.nodes || [];
+  const container = document.getElementById('world-nodes');
+  const svg = document.getElementById('world-svg');
+  container.innerHTML = '';
+  svg.innerHTML = '';
+
+  const sx = CFG.width / 1280;
+  const sy = CFG.height / 720;
+
+  for (let i = 0; i < nodes.length - 1; i++) {
+    const a = nodes[i], b = nodes[i + 1];
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', (a.x * sx).toFixed(1));
+    line.setAttribute('y1', (a.y * sy).toFixed(1));
+    line.setAttribute('x2', (b.x * sx).toFixed(1));
+    line.setAttribute('y2', (b.y * sy).toFixed(1));
+    line.setAttribute('stroke', 'var(--theme-secondary)');
+    line.setAttribute('stroke-width', '3');
+    line.setAttribute('stroke-linecap', 'round');
+    line.dataset.len = String(Math.hypot((b.x - a.x) * sx, (b.y - a.y) * sy));
+    line.classList.add('conn-line');
+    svg.appendChild(line);
+  }
+
+  nodes.forEach((n, idx) => {
+    const el = document.createElement('div');
+    el.className = 'world-node' + (n.accent ? ' accent' : '');
+    el.style.left = `${(n.x * sx).toFixed(1)}px`;
+    el.style.top = `${(n.y * sy).toFixed(1)}px`;
+    el.dataset.idx = String(idx);
+    el.innerHTML = `<div class="node-label"></div><div class="node-value"></div>`;
+    el.querySelector('.node-label').textContent = n.label || '';
+    el.querySelector('.node-value').textContent = n.value || '';
+    container.appendChild(el);
+  });
+}
+
+let initialized = false;
+window.seekFrame = async function(frame, fps, overrideProps) {
+  const p = Object.assign({}, CFG.props, overrideProps || {});
+  if (!initialized) {
+    renderStaticDom(p);
+    initialized = true;
+  }
+  const vw = CFG.width, vh = CFG.height;
+  const sx = vw / 1280, sy = vh / 720;
+  const rawCam = evalCamera(frame, p.camera_keyframes || CFG.camera_keyframes, 1280, 720);
+  const cam = { x: rawCam.x * sx, y: rawCam.y * sy, zoom: rawCam.zoom, rotation: rawCam.rotation };
+  document.getElementById('layer-bg').style.transform = buildTransform(cam, 0.25, vw, vh);
+  document.getElementById('layer-world').style.transform = buildTransform(cam, 1.0, vw, vh);
+  document.getElementById('layer-fg').style.transform = buildTransform(cam, 1.2, vw, vh);
+
+  const enter = CFG.motion.enter_frames || 18;
+  const stagger = CFG.motion.stagger_frames || 4;
+  document.querySelectorAll('.world-node').forEach((el) => {
+    const idx = Number(el.dataset.idx || 0);
+    const t = easeOutCubic((frame - idx * stagger) / enter);
+    el.style.opacity = t.toFixed(3);
+    el.style.transform = `translate(-50%, -50%) translateY(${((1 - t) * 24).toFixed(1)}px) scale(${(0.92 + 0.08 * t).toFixed(3)})`;
+  });
+  document.querySelectorAll('.conn-line').forEach((line, idx) => {
+    const len = Number(line.dataset.len || 100);
+    const t = easeOutCubic((frame - (idx * stagger + 6)) / enter);
+    line.style.strokeDasharray = `${len.toFixed(1)}`;
+    line.style.strokeDashoffset = `${(len * (1 - t)).toFixed(1)}`;
+  });
+  const sec = (frame / (fps || CFG.fps || 30)).toFixed(2);
+  document.getElementById('hud-frame').textContent = `T+${sec}s`;
+};
+window.seekFrame(0, CFG.fps, {});
+</script>
+</body>
+</html>

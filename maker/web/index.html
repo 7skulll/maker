@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Maker · 媒体制作工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Maker 媒体制作系统</div>
+    <div class="project-bar">
+      <select id="projectSelect"></select>
+      <input id="newProjectName" placeholder="新建项目名称..." />
+      <button id="createProjectBtn">新建项目</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>1. 素材库</h2>
+      <div class="row">
+        <input type="file" id="assetFile" />
+        <select id="assetRole">
+          <option value="product_photo">product_photo</option>
+          <option value="video_source">video_source</option>
+          <option value="voiceover">voiceover</option>
+          <option value="bgm">bgm</option>
+          <option value="cover_image">cover_image</option>
+          <option value="font">font</option>
+        </select>
+        <button id="uploadAssetBtn">上传素材</button>
+      </div>
+      <ul id="assetList" class="list"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>2. 制作要求与交付物</h2>
+      <label>账号画像（可选，来自 libs.profile_kit）
+        <div class="row">
+          <select id="profileSelect"><option value="">不使用画像</option></select>
+          <input id="newProfileName" placeholder="新建画像名..." />
+          <button id="createProfileBtn" type="button">新建画像</button>
+        </div>
+      </label>
+      <label>目标 / Goal
+        <input id="briefGoal" value="展示手冲咖啡壶的三项易用功能" />
+      </label>
+      <label>目标受众 / Audience
+        <input id="briefAudience" value="第一次购买手冲器具的用户" />
+      </label>
+      <label>锁定文案（逗号分隔，必须保留）
+        <input id="briefLocked" value="600 mL" />
+      </label>
+      <label>脚本 / 大纲（可选）
+        <textarea id="briefScript" rows="3" placeholder="输入旁白脚本或 Markdown 大纲..."></textarea>
+      </label>
+      <div class="checkboxes">
+        <label><input type="checkbox" id="outVideo" checked /> 9:16 短视频 (1080×1920, 30s)</label>
+        <label><input type="checkbox" id="outCards" checked /> 3:4 社媒卡片 (1080×1440, 5页)</label>
+        <label><input type="checkbox" id="outArticle" /> 图文文章 (MD + HTML)</label>
+      </div>
+      <button id="submitJobBtn" class="primary">提交制作任务</button>
+    </section>
+
+    <section class="panel full">
+      <h2>3. 任务状态、预览与导出</h2>
+      <div id="jobSummary" class="summary">尚未提交任务</div>
+      <div id="jobActions" class="row"></div>
+      <div id="outputsGrid" class="outputs-grid"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

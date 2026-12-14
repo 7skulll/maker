@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--theme-bg); color: var(--theme-text); font-family: var(--theme-font-sans); }
+.stage {
+  width: 100vw; height: 100vh; container-type: size; position: relative;
+  display: flex; flex-direction: column; justify-content: center; padding: 8% 7%;
+}
+.header { margin-bottom: 4.5cqmin; }
+.kicker { font-family: var(--theme-font-mono); font-size: 2.1cqmin; letter-spacing: 0.16em; color: var(--theme-accent); margin-bottom: 1cqmin; }
+.title { font-size: 5cqmin; font-weight: 700; }
+.flow-row { display: flex; align-items: stretch; justify-content: space-between; gap: 2cqmin; }
+.flow-node {
+  flex: 1 1 0; background: var(--theme-surface); border: 1.5px solid var(--theme-border);
+  border-radius: var(--theme-radius-md); padding: 3.4cqmin 2.8cqmin;
+  transition: border-color 0.1s linear;
+}
+.flow-node.active { border-color: var(--theme-accent); box-shadow: 0 0 0 2px rgba(245,158,11,0.22); }
+.node-num { font-family: var(--theme-font-mono); font-size: 2.2cqmin; color: var(--theme-accent); margin-bottom: 1.2cqmin; }
+.node-title { font-size: 3.3cqmin; font-weight: 700; margin-bottom: 1.1cqmin; }
+.node-desc { font-size: 2.3cqmin; color: var(--theme-text-muted); line-height: 1.45; }
+.arrow-wrap { display: flex; align-items: center; justify-content: center; width: 5cqmin; flex-shrink: 0; }
+.footer { margin-top: 4cqmin; font-size: 2.3cqmin; color: var(--theme-text-muted); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="wrap" data-safe-zone="true" data-overflow-check="true">
+    <div class="header">
+      <div class="kicker" id="kicker"></div>
+      <div class="title" id="title"></div>
+    </div>
+    <div class="flow-row" id="flow-row"></div>
+    <div class="footer" id="footer"></div>
+  </div>
+</div>
+<script>
+const CFG = {{ config_json | safe }};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+let built = false;
+function buildFlow(nodes) {
+  const row = document.getElementById('flow-row');
+  row.innerHTML = '';
+  if (CFG.height > CFG.width) {
+    row.style.flexDirection = 'column';
+  }
+  nodes.forEach((n, idx) => {
+    const card = document.createElement('div');
+    card.className = 'flow-node';
+    card.dataset.idx = String(idx);
+    card.innerHTML = `<div class="node-num">0${idx + 1}</div><div class="node-title"></div><div class="node-desc"></div>`;
+    card.querySelector('.node-title').textContent = n.title || '';
+    card.querySelector('.node-desc').textContent = n.desc || '';
+    row.appendChild(card);
+
+    if (idx < nodes.length - 1) {
+      const aw = document.createElement('div');
+      aw.className = 'arrow-wrap';
+      aw.dataset.idx = String(idx);
+      aw.innerHTML = `<svg width="36" height="24" viewBox="0 0 36 24"><path class="arrow-path" d="M2 12 H30 M22 5 L31 12 L22 19" fill="none" stroke="var(--theme-accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      row.appendChild(aw);
+    }
+  });
+}
+
+window.seekFrame = async function(frame, fps, overrideProps) {
+  const p = Object.assign({}, CFG.props, overrideProps || {});
+  const nodes = p.nodes || [];
+  if (!built) {
+    document.getElementById('kicker').textContent = p.kicker || '';
+    document.getElementById('title').textContent = p.title || '';
+    document.getElementById('footer').textContent = p.footer || '';
+    buildFlow(nodes);
+    built = true;
+  }
+  const enter = CFG.motion.enter_frames || 16;
+  const stagger = Math.max(8, CFG.motion.stagger_frames || 8);
+  const totalDur = Math.max(1, CFG.duration_frames || 90);
+  const activeIdx = Math.min(nodes.length - 1, Math.floor((frame / totalDur) * nodes.length));
+
+  document.querySelectorAll('.flow-node').forEach((card) => {
+    const idx = Number(card.dataset.idx || 0);
+    const t = easeOutCubic((frame - idx * stagger) / enter);
+    card.style.opacity = t.toFixed(3);
+    card.style.transform = `translateY(${((1 - t) * 18).toFixed(1)}px)`;
+    card.classList.toggle('active', idx === activeIdx && t > 0.6);
+  });
+
+  document.querySelectorAll('.arrow-wrap').forEach((aw) => {
+    const idx = Number(aw.dataset.idx || 0);
+    const t = easeOutCubic((frame - (idx * stagger + 6)) / enter);
+    const path = aw.querySelector('.arrow-path');
+    if (path) {
+      path.style.strokeDasharray = '60';
+      path.style.strokeDashoffset = `${(60 * (1 - t)).toFixed(1)}`;
+    }
+  });
+};
+window.seekFrame(0, CFG.fps, {});
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: {{ width_px }}px;
+      height: {{ height_px }}px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .card {
+      width: {{ width_px }}px;
+      height: {{ height_px }}px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="card-root">
+    {% if image_data_uri %}
+    <img src="{{ image_data_uri }}" alt="{{ page.alt_text }}" />
+    {% endif %}
+  </div>
+</body>
+</html>

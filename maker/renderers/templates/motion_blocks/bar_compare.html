@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--theme-bg); color: var(--theme-text); font-family: var(--theme-font-sans); }
+.stage {
+  width: 100vw; height: 100vh; container-type: size; position: relative;
+  display: flex; flex-direction: column; justify-content: center; padding: 8% 7%;
+}
+.panel {
+  width: 100%; background: var(--theme-surface); border: 1.5px solid var(--theme-border);
+  border-radius: var(--theme-radius-lg); padding: 4.8cqmin 5.4cqmin;
+}
+.header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4.2cqmin; }
+.kicker { font-family: var(--theme-font-mono); font-size: 2cqmin; letter-spacing: 0.16em; color: var(--theme-accent); margin-bottom: 0.8cqmin; }
+.title { font-size: 4.6cqmin; font-weight: 700; }
+.unit { font-size: 2.2cqmin; color: var(--theme-text-muted); font-family: var(--theme-font-mono); }
+.bars { display: flex; flex-direction: column; gap: 2.6cqmin; }
+.bar-row { display: grid; grid-template-columns: 22cqmin 1fr 12cqmin; align-items: center; gap: 2.2cqmin; }
+.bar-label { font-size: 2.5cqmin; color: var(--theme-text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { height: 4.2cqmin; background: var(--theme-surface-subtle); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; width: 0%; border-radius: 999px; background: var(--theme-secondary); }
+.bar-fill.highlight { background: var(--theme-accent); }
+.bar-val { font-family: var(--theme-font-mono); font-size: 2.6cqmin; font-weight: 700; text-align: right; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel" data-safe-zone="true" data-overflow-check="true">
+    <div class="header">
+      <div>
+        <div class="kicker" id="kicker"></div>
+        <div class="title" id="title"></div>
+      </div>
+      <div class="unit" id="unit"></div>
+    </div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div>
+<script>
+const CFG = {{ config_json | safe }};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+let built = false;
+let maxVal = 1;
+function buildBars(items) {
+  maxVal = Math.max(1, ...items.map((it) => Math.abs(Number(it.value || 0))));
+  const wrap = document.getElementById('bars');
+  wrap.innerHTML = '';
+  items.forEach((it, idx) => {
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.dataset.idx = String(idx);
+    row.dataset.value = String(Number(it.value || 0));
+    row.innerHTML = `<div class="bar-label"></div><div class="bar-track"><div class="bar-fill${it.highlight ? ' highlight' : ''}"></div></div><div class="bar-val"></div>`;
+    row.querySelector('.bar-label').textContent = it.label || '';
+    wrap.appendChild(row);
+  });
+}
+
+window.seekFrame = async function(frame, fps, overrideProps) {
+  const p = Object.assign({}, CFG.props, overrideProps || {});
+  const items = p.items || [];
+  if (!built) {
+    document.getElementById('kicker').textContent = p.kicker || '';
+    document.getElementById('title').textContent = p.title || '';
+    document.getElementById('unit').textContent = p.unit ? `单位：${p.unit}` : '';
+    buildBars(items);
+    built = true;
+  }
+  const enter = Math.max(20, CFG.motion.enter_frames || 20);
+  const stagger = CFG.motion.stagger_frames || 4;
+  document.querySelectorAll('.bar-row').forEach((row) => {
+    const idx = Number(row.dataset.idx || 0);
+    const val = Number(row.dataset.value || 0);
+    const t = easeOutCubic((frame - idx * stagger) / enter);
+    const pct = (Math.abs(val) / maxVal) * 100 * t;
+    row.querySelector('.bar-fill').style.width = `${pct.toFixed(2)}%`;
+    row.querySelector('.bar-val').textContent = (val * t).toFixed(val % 1 === 0 ? 0 : 1);
+  });
+};
+window.seekFrame(0, CFG.fps, {});
+</script>
+</body>
+</html>

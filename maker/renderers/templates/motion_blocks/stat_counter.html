@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--theme-bg); color: var(--theme-text); font-family: var(--theme-font-sans); }
+.stage {
+  width: 100vw; height: 100vh; container-type: size; position: relative;
+  display: flex; align-items: center; justify-content: center; padding: 8% 7%;
+  background: radial-gradient(circle at 20% 20%, var(--theme-surface-subtle) 0%, var(--theme-bg) 68%);
+}
+.card {
+  width: 100%; max-width: 120cqmin; background: var(--theme-surface);
+  border: 1.5px solid var(--theme-border); border-radius: var(--theme-radius-lg);
+  padding: 6cqmin 7cqmin; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+}
+.kicker {
+  font-family: var(--theme-font-mono); font-size: 2.2cqmin; letter-spacing: 0.16em;
+  color: var(--theme-accent); text-transform: uppercase; margin-bottom: 1.6cqmin;
+}
+.title { font-size: 4.8cqmin; font-weight: 700; line-height: 1.2; margin-bottom: 4cqmin; }
+.metric-row { display: flex; align-items: baseline; gap: 2.6cqmin; flex-wrap: wrap; }
+.stat-value {
+  font-family: var(--theme-font-mono); font-size: 14cqmin; font-weight: 800;
+  line-height: 1.0; color: var(--theme-text); letter-spacing: -0.02em;
+}
+.badge {
+  display: inline-flex; align-items: center; padding: 0.9cqmin 2.2cqmin;
+  border-radius: 999px; font-family: var(--theme-font-mono); font-size: 2.8cqmin;
+  font-weight: 700; background: var(--theme-accent-soft); color: #111827;
+}
+.accent-bar {
+  height: 0.7cqmin; width: 100%; margin: 3.4cqmin 0 2.6cqmin;
+  background: var(--theme-border); border-radius: 999px; overflow: hidden;
+}
+.accent-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--theme-accent), var(--theme-secondary)); }
+.caption { font-size: 2.7cqmin; color: var(--theme-text-muted); line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="card" id="card" data-safe-zone="true" data-overflow-check="true">
+    <div class="kicker" id="kicker"></div>
+    <div class="title" id="title"></div>
+    <div class="metric-row">
+      <div class="stat-value" id="stat-value"></div>
+      <div class="badge" id="badge"></div>
+    </div>
+    <div class="accent-bar"><div class="accent-fill" id="accent-fill"></div></div>
+    <div class="caption" id="caption"></div>
+  </div>
+</div>
+<script>
+const CFG = {{ config_json | safe }};
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+window.seekFrame = async function(frame, fps, overrideProps) {
+  const p = Object.assign({}, CFG.props, overrideProps || {});
+  const enter = CFG.motion.enter_frames || 18;
+  const countDur = Math.max(24, Math.round((CFG.duration_frames || 90) * 0.55));
+
+  document.getElementById('kicker').textContent = p.kicker || '';
+  document.getElementById('title').textContent = p.title || '';
+  document.getElementById('caption').textContent = p.caption || '';
+
+  const badgeEl = document.getElementById('badge');
+  badgeEl.textContent = p.badge || '';
+  badgeEl.style.display = p.badge ? 'inline-flex' : 'none';
+
+  const tCard = easeOutCubic(frame / enter);
+  const card = document.getElementById('card');
+  card.style.clipPath = `inset(${((1 - tCard) * 18).toFixed(2)}% 0% 0% 0% round 22px)`;
+  card.style.opacity = clamp(tCard * 1.4, 0, 1).toFixed(3);
+
+  const tNum = easeOutCubic((frame - 4) / countDur);
+  const startVal = Number(p.start_value ?? 0);
+  const endVal = Number(p.end_value ?? 100);
+  const decimals = Number(p.decimals ?? 0);
+  const curVal = startVal + (endVal - startVal) * tNum;
+  const formatted = curVal.toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  document.getElementById('stat-value').textContent = `${p.prefix || ''}${formatted}${p.suffix || ''}`;
+  document.getElementById('accent-fill').style.width = `${(tNum * 100).toFixed(1)}%`;
+
+  const tBadge = easeOutCubic((frame - Math.round(countDur * 0.55)) / 14);
+  badgeEl.style.opacity = tBadge.toFixed(3);
+  badgeEl.style.transform = `translateY(${((1 - tBadge) * 10).toFixed(1)}px)`;
+};
+window.seekFrame(0, CFG.fps, {});
+</script>
+</body>
+</html>
