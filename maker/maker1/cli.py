@@ -1,0 +1,125 @@
+"""Maker1 CLI — MacBook Creative & Control Plane commands."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import typer
+
+from maker.maker1.bundler import audit_bundle, pack_bundle
+from maker.maker1.client import Maker2Client
+from maker.maker1.minimax_tts import MiniMaxTTSClient
+
+app = typer.Typer(help="Maker1 (Mac): Layer 1 audit, MiniMax TTS, bundle packing, and remote Maker2 dispatch.")
+
+
+@app.command()
+def doctor(
+    server: str | None = typer.Option(None, "--server", help="Optional Maker2 server URL (or MAKER2_URL env)"),
+    api_key: str | None = typer.Option(None, "--api-key", help="Optional Maker2 X-API-Key"),
+) -> None:
+    """Check local Mac environment and optional remote Maker2 GPU server health."""
+    from libs.media_kit import detect_hw_encoders
+
+    report: dict[str, object] = {"mac_local_hw": detect_hw_encoders(refresh=True)}
+    if server:
+        with Maker2Client(server, api_key=api_key) as client:
+            report["maker2_remote"] = client.health()
+    typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+@app.command()
+def audit(
+    bundle_dir: Path = typer.Argument(..., help="Directory containing render_manifest.json"),
+    stills_dir: Path | None = typer.Option(None, "--stills-dir", help="Where to save Layer 1 still PNGs"),
+) -> None:
+    """Run Layer 1 DOM overflow/safe-zone hard-check and representative stills on Mac."""
+    res = audit_bundle(bundle_dir, stills_out_dir=stills_dir)
+    typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
+    if not res["ok"]:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def pack(
+    bundle_dir: Path = typer.Argument(..., help="Directory containing render_manifest.json"),
+    out: Path | None = typer.Option(None, "--out", help="Output .zip path"),
+) -> None:
+    """Validate bundle, generate HANDOFF.md, and pack into a portable zip."""
+    zip_path = pack_bundle(bundle_dir, output_zip=out)
+    typer.echo(f"Packed portable bundle: {zip_path} ({zip_path.stat().st_size / (1024 * 1024):.2f} MB)")
+
+
+@app.command()
+def submit(
+    bundle_path: Path = typer.Argument(..., help="Bundle directory or .zip archive"),
+    server: str | None = typer.Option(None, "--server", help="Maker2 server URL (or MAKER2_URL env)"),
+    api_key: str | None = typer.Option(None, "--api-key", help="Maker2 X-API-Key (or MAKER2_API_KEY env)"),
+    mode: str | None = typer.Option(None, "--mode", help="Override render_mode: preview | final"),
+    encoder: str | None = typer.Option(None, "--encoder", help="Override encoder: auto | nvenc | cpu"),
+    workers: int | None = typer.Option(None, "--workers", help="Override Chromium shard worker count"),
+    wait: bool = typer.Option(True, "--wait/--no-wait", help="Wait for remote Maker2 job to finish"),
+    pull_dir: Path | None = typer.Option(None, "--pull-dir", help="Directory to download finished deliverables"),
+    contact_sheet_only: bool = typer.Option(False, "--contact-sheet-only", help="Only pull 1MB contact sheet + QA"),
+) -> None:
+    """Submit a render bundle to Maker2 (Windows 14600KF+4060) and optionally wait & pull results."""
+    with Maker2Client(server, api_key=api_key) as client:
+        job = client.submit_bundle(bundle_path, render_mode=mode, encoder=encoder, workers=workers)
+        typer.echo(f"Submitted job {job.job_id} ({job.job_slug}) to {client.base_url} [mode={job.render_mode}]")
+        if not wait:
+            return
+        final_job = client.wait_for_job(
+            job.job_id,
+            on_progress=lambda p: typer.echo(
+                f"  [{p.status}] {p.progress_pct:5.1f}% | stage={p.stage} | act={p.current_act or '-'} | cache_hits={p.cache_hits}"
+            ),
+        )
+        if final_job.status != "succeeded":
+            typer.echo(f"Job failed: {final_job.error}", err=True)
+            raise typer.Exit(code=1)
+        typer.echo(f"Succeeded in {final_job.elapsed_sec:.1f}s (encoder={final_job.encoder_used}, cache_hits={final_job.cache_hits})")
+        if pull_dir is not None:
+            files = client.pull_deliverables(final_job.job_id, pull_dir, contact_sheet_only=contact_sheet_only)
+            for k, p in files.items():
+                typer.echo(f"  Pulled {k}: {p}")
+
+
+@app.command()
+def status(
+    job_id: str = typer.Argument(..., help="Maker2 job ID"),
+    server: str | None = typer.Option(None, "--server"),
+    api_key: str | None = typer.Option(None, "--api-key"),
+) -> None:
+    """Query status of a Maker2 job."""
+    with Maker2Client(server, api_key=api_key) as client:
+        prog = client.get_job(job_id)
+        typer.echo(prog.model_dump_json(indent=2))
+
+
+@app.command()
+def pull(
+    job_id: str = typer.Argument(..., help="Maker2 job ID"),
+    out: Path = typer.Option(Path("./pulled_output"), "--out"),
+    server: str | None = typer.Option(None, "--server"),
+    api_key: str | None = typer.Option(None, "--api-key"),
+    contact_sheet_only: bool = typer.Option(False, "--contact-sheet-only"),
+) -> None:
+    """Download artifacts from a completed Maker2 job."""
+    with Maker2Client(server, api_key=api_key) as client:
+        files = client.pull_deliverables(job_id, out, contact_sheet_only=contact_sheet_only)
+        for k, p in files.items():
+            typer.echo(f"Downloaded {k}: {p}")
+
+
+@app.command()
+def tts(
+    text: str = typer.Option(..., "--text", help="Line to synthesize"),
+    out: Path = typer.Option(..., "--out", help="Output 48kHz stereo WAV path"),
+    voice_id: str | None = typer.Option(None, "--voice-id", help="MiniMax voice_id"),
+    speed: float = typer.Option(1.04, "--speed"),
+) -> None:
+    """Synthesize a line via MiniMax Speech-2.8-HD (with local cache & edge-tts fallback)."""
+    client = MiniMaxTTSClient()
+    res = client.synthesize(text, out, voice_id=voice_id, speed=speed)
+    typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
