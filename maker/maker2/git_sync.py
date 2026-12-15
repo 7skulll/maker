@@ -1,0 +1,160 @@
+"""Git-based polling worker for Maker2 (Windows 14600KF+4060 watching Gitee/GitHub makerjobs repo)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from maker.maker1.git_sync import compute_bundle_digest, init_jobs_repo
+from maker.maker2.config import Maker2Settings
+from maker.maker2.engine import HardwareRenderEngine
+
+
+def _run_git(repo_dir: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(repo_dir), *args],
+        capture_output=True,
+        text=True,
+        check=check,
+    )
+
+
+def process_git_jobs_once(
+    repo_dir: Path,
+    *,
+    settings: Maker2Settings | None = None,
+    mp4_output_root: Path | None = None,
+    sync_remote: bool = True,
+    encoder_override: str | None = None,
+    workers_override: int | None = None,
+    on_log: Callable[[str], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Pull shared Git repo, render any new/changed jobs on local GPU/CPU, and push review artifacts back."""
+    log = on_log or (lambda msg: None)
+    repo_dir = Path(repo_dir).resolve()
+    cfg = settings or Maker2Settings()
+    engine = HardwareRenderEngine(cfg)
+    local_mp4_root = Path(mp4_output_root).resolve() if mp4_output_root else (repo_dir / "local_outputs")
+    local_mp4_root.mkdir(parents=True, exist_ok=True)
+
+    init_jobs_repo(repo_dir)
+    if sync_remote:
+        res_pull = _run_git(repo_dir, "pull", "--rebase", check=False)
+        if res_pull.returncode != 0:
+            log(f"[warn] git pull returned {res_pull.returncode}: {res_pull.stderr.strip()}")
+
+    jobs_root = repo_dir / "jobs"
+    processed: list[dict[str, Any]] = []
+    if not jobs_root.exists():
+        return processed
+
+    for manifest_path in sorted(jobs_root.glob("*/render_manifest.json")):
+        job_dir = manifest_path.parent
+        job_slug = job_dir.name
+        digest = compute_bundle_digest(job_dir)
+        res_dir = repo_dir / "results" / job_slug
+        state_file = res_dir / "rendered_state.json"
+
+        if state_file.exists():
+            try:
+                prev = json.loads(state_file.read_text(encoding="utf-8"))
+                if prev.get("bundle_sha256") == digest and prev.get("status") == "succeeded":
+                    continue
+            except Exception:
+                pass
+
+        log(f"[maker2] Found pending/updated job '{job_slug}' (sha={digest[:8]}). Starting hardware render...")
+        mp4_job_dir = local_mp4_root / job_slug
+        mp4_job_dir.mkdir(parents=True, exist_ok=True)
+        res_dir.mkdir(parents=True, exist_ok=True)
+
+        try:
+            exec_res = engine.execute_bundle(
+                job_dir,
+                mp4_job_dir,
+                encoder_override=encoder_override,
+                workers_override=workers_override,
+                on_progress=lambda st, pct, act, hits: log(
+                    f"  [{job_slug}] {pct:5.1f}% | stage={st} | act={act or '-'} | cache_hits={hits}"
+                ),
+            )
+            # Copy lightweight review artifacts into Git results/ (MP4 stays in local_outputs/, ignored by Git!)
+            git_artifacts: dict[str, str] = {}
+            for key in ("contact_sheet", "cover", "qa_report", "subtitles"):
+                src = exec_res.artifacts.get(key)
+                if src and src.exists():
+                    dst = res_dir / src.name
+                    shutil.copy2(src, dst)
+                    git_artifacts[key] = dst.name
+
+            state = {
+                "job_slug": job_slug,
+                "status": "succeeded",
+                "bundle_sha256": digest,
+                "encoder_used": exec_res.encoder_used,
+                "cache_hits": exec_res.cache_hits,
+                "total_acts": exec_res.total_acts,
+                "elapsed_sec": exec_res.elapsed_sec,
+                "local_mp4_path": str(exec_res.mp4_path),
+                "git_artifacts": git_artifacts,
+                "qa_ok": bool(exec_res.qa_summary.get("ok", False)),
+                "completed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            }
+            state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+            log(f"[maker2] Job '{job_slug}' succeeded in {exec_res.elapsed_sec:.1f}s -> {exec_res.mp4_path}")
+        except Exception as exc:
+            state = {
+                "job_slug": job_slug,
+                "status": "failed",
+                "bundle_sha256": digest,
+                "error": str(exc),
+                "completed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            }
+            state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+            log(f"[maker2] Job '{job_slug}' FAILED: {exc}")
+
+        _run_git(repo_dir, "add", f"results/{job_slug}")
+        if _run_git(repo_dir, "status", "--porcelain").stdout.strip():
+            _run_git(
+                repo_dir,
+                "commit",
+                "-m",
+                f"result({job_slug}): {state['status']} [{digest[:8]}]",
+            )
+            if sync_remote:
+                _run_git(repo_dir, "push")
+        processed.append(state)
+
+    return processed
+
+
+def watch_git_repo(
+    repo_dir: Path,
+    *,
+    poll_interval_sec: float = 20.0,
+    settings: Maker2Settings | None = None,
+    mp4_output_root: Path | None = None,
+    sync_remote: bool = True,
+    encoder_override: str | None = None,
+    workers_override: int | None = None,
+    on_log: Callable[[str], None] | None = None,
+) -> None:
+    """Continuously watch a shared Gitee/GitHub jobs repo and render any new/updated jobs."""
+    log = on_log or (lambda msg: None)
+    log(f"[maker2] Watching Git jobs repo: {repo_dir} (poll every {poll_interval_sec}s)...")
+    while True:
+        process_git_jobs_once(
+            repo_dir,
+            settings=settings,
+            mp4_output_root=mp4_output_root,
+            sync_remote=sync_remote,
+            encoder_override=encoder_override,
+            workers_override=workers_override,
+            on_log=log,
+        )
+        time.sleep(poll_interval_sec)

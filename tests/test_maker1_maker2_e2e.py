@@ -137,3 +137,64 @@ def test_maker1_to_maker2_full_e2e_with_cache_and_auth(tmp_path: Path) -> None:
         done2 = client.wait_for_job(job2.job_id, poll_interval_sec=0.2, timeout_sec=120.0)
         assert done2.status == "succeeded", done2.error
         assert done2.cache_hits == 2
+
+
+def test_maker1_push_git_to_maker2_watch_git_e2e(tmp_path: Path) -> None:
+    import subprocess
+    from maker.maker1.git_sync import pull_result_from_git, push_bundle_to_git
+    from maker.maker2.git_sync import process_git_jobs_once
+
+    # Create a bare Git remote simulating https://gitee.com/guanyue-li/makerjobs
+    bare_remote = tmp_path / "makerjobs.git"
+    subprocess.run(["git", "init", "--bare", str(bare_remote)], check=True, capture_output=True)
+
+    mac_repo = tmp_path / "mac_makerjobs"
+    win_repo = tmp_path / "win_makerjobs"
+    subprocess.run(["git", "clone", str(bare_remote), str(mac_repo)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(mac_repo), "config", "user.email", "mac@test.local"], check=True)
+    subprocess.run(["git", "-C", str(mac_repo), "config", "user.name", "Maker1"], check=True)
+
+    # Prepare a minimal 1-act bundle on Mac
+    bundle_dir = tmp_path / "git_bundle"
+    (bundle_dir / "scenes").mkdir(parents=True)
+    (bundle_dir / "scenes" / "act1.html").write_text(OPAQUE_HTML, encoding="utf-8")
+    manifest = RenderManifest(
+        project_name="Git Bus Demo",
+        job_slug="git_bus_demo",
+        width=320,
+        height=180,
+        fps=12,
+        render_mode="final",
+        encoder="auto",
+        workers=1,
+        acts=[ActRenderSpec(act_id="act1", mode="opaque_html", html_path="scenes/act1.html", duration_frames=6)],
+        color_grade=ColorGradeSpec(enabled=False),
+        contact_sheet_cols=2,
+        contact_sheet_rows=1,
+    )
+    (bundle_dir / "render_manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+
+    # 1. Maker1 (Mac) pushes job to bare remote
+    push_res = push_bundle_to_git(bundle_dir, mac_repo, push_remote=True)
+    assert push_res["committed"] is True
+
+    # 2. Maker2 (Windows) clones remote and runs one watch-git pass
+    subprocess.run(["git", "clone", str(bare_remote), str(win_repo)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(win_repo), "config", "user.email", "win@test.local"], check=True)
+    subprocess.run(["git", "-C", str(win_repo), "config", "user.name", "Maker2"], check=True)
+
+    m2_settings = Maker2Settings(data_dir=tmp_path / "m2_git_data", default_workers=1)
+    processed = process_git_jobs_once(win_repo, settings=m2_settings, sync_remote=True)
+    assert len(processed) == 1
+    assert processed[0]["status"] == "succeeded"
+    assert Path(processed[0]["local_mp4_path"]).exists()
+
+    # Running again immediately must skip already-rendered digest (0 new renders)
+    processed_again = process_git_jobs_once(win_repo, settings=m2_settings, sync_remote=True)
+    assert processed_again == []
+
+    # 3. Maker1 (Mac) pulls Contact Sheet & QA report back from remote
+    pulled = pull_result_from_git("git_bus_demo", mac_repo, pull_remote=True)
+    assert pulled["ready"] is True
+    assert pulled["state"]["qa_ok"] is True
+    assert (mac_repo / "results" / "git_bus_demo" / pulled["state"]["git_artifacts"]["contact_sheet"]).exists()

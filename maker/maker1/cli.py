@@ -9,6 +9,7 @@ import typer
 
 from maker.maker1.bundler import audit_bundle, pack_bundle
 from maker.maker1.client import Maker2Client
+from maker.maker1.git_sync import init_jobs_repo, pull_result_from_git, push_bundle_to_git
 from maker.maker1.minimax_tts import MiniMaxTTSClient
 
 app = typer.Typer(help="Maker1 (Mac): Layer 1 audit, MiniMax TTS, bundle packing, and remote Maker2 dispatch.")
@@ -122,4 +123,36 @@ def tts(
     """Synthesize a line via MiniMax Speech-2.8-HD (with local cache & edge-tts fallback)."""
     client = MiniMaxTTSClient()
     res = client.synthesize(text, out, voice_id=voice_id, speed=speed)
+    typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
+
+
+@app.command("init-jobs-repo")
+def init_jobs_repo_cmd(
+    repo_dir: Path = typer.Argument(..., help="Local clone of shared Gitee/GitHub makerjobs repo"),
+) -> None:
+    """Initialize standard .gitignore, jobs/, results/, and README.md inside a shared makerjobs repo."""
+    p = init_jobs_repo(repo_dir)
+    typer.echo(f"Initialized shared makerjobs repo at: {p}")
+
+
+@app.command("push-git")
+def push_git(
+    bundle_dir: Path = typer.Argument(..., help="Validated local render_bundle directory"),
+    repo: Path = typer.Option(..., "--repo", help="Local clone of shared Gitee/GitHub makerjobs repo"),
+    mode: str | None = typer.Option(None, "--mode", help="Optional render_mode override: preview | final"),
+    no_push: bool = typer.Option(False, "--no-push", help="Commit locally without git push"),
+) -> None:
+    """Push a render bundle to shared Gitee/GitHub makerjobs repo for Windows Maker2 to pick up."""
+    res = push_bundle_to_git(bundle_dir, repo, render_mode=mode, push_remote=not no_push)
+    typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
+
+
+@app.command("pull-git")
+def pull_git(
+    job_slug: str = typer.Argument(..., help="Job slug to check/pull results for"),
+    repo: Path = typer.Option(..., "--repo", help="Local clone of shared Gitee/GitHub makerjobs repo"),
+    no_pull: bool = typer.Option(False, "--no-pull", help="Inspect local clone without git pull"),
+) -> None:
+    """Pull rendered Contact Sheet, cover, and QA report from shared Gitee/GitHub makerjobs repo."""
+    res = pull_result_from_git(job_slug, repo, pull_remote=not no_pull)
     typer.echo(json.dumps(res, ensure_ascii=False, indent=2))

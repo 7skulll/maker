@@ -15,6 +15,7 @@ from libs.media_kit import detect_hw_encoders
 
 from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
+from maker.maker2.git_sync import process_git_jobs_once, watch_git_repo
 from maker.maker2.server import create_maker2_app
 
 app = typer.Typer(help="Maker2 (Windows GPU/CPU): hardware render server, local bundle renderer, and GPU doctor.")
@@ -103,3 +104,40 @@ def render_local(
     typer.echo(json.dumps(res.qa_summary, ensure_ascii=False, indent=2))
     typer.echo(f"Final MP4: {res.mp4_path}")
     typer.echo(f"Contact Sheet: {res.contact_sheet_path}")
+
+
+@app.command("watch-git")
+def watch_git(
+    repo_dir: Path = typer.Argument(..., help="Local clone of shared Gitee/GitHub makerjobs repo"),
+    out_root: Path | None = typer.Option(None, "--out-root", help="Local directory for final .mp4 outputs"),
+    poll_sec: float = typer.Option(20.0, "--poll-sec", help="Polling interval in seconds"),
+    once: bool = typer.Option(False, "--once", help="Process pending jobs once and exit"),
+    no_sync: bool = typer.Option(False, "--no-sync", help="Skip git pull/push (local test mode)"),
+    encoder: str | None = typer.Option(None, "--encoder", help="Override encoder: auto | nvenc | cpu"),
+    workers: int | None = typer.Option(None, "--workers", help="Override Chromium shard worker count"),
+    data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Cache directory"),
+) -> None:
+    """Watch shared Gitee/GitHub makerjobs repo, render new jobs on GPU/CPU, and push Contact Sheet + QA back."""
+    settings = Maker2Settings(data_dir=data_dir)
+    if once:
+        results = process_git_jobs_once(
+            repo_dir,
+            settings=settings,
+            mp4_output_root=out_root,
+            sync_remote=not no_sync,
+            encoder_override=encoder,
+            workers_override=workers,
+            on_log=typer.echo,
+        )
+        typer.echo(json.dumps(results, ensure_ascii=False, indent=2))
+        return
+    watch_git_repo(
+        repo_dir,
+        poll_interval_sec=poll_sec,
+        settings=settings,
+        mp4_output_root=out_root,
+        sync_remote=not no_sync,
+        encoder_override=encoder,
+        workers_override=workers,
+        on_log=typer.echo,
+    )
