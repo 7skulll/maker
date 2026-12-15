@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import re
 import shutil
 import subprocess
@@ -11,6 +10,19 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class MiniMaxTTSSettings(BaseSettings):
+    """Loads MiniMax Speech API credentials automatically from process env or local .env file."""
+
+    model_config = SettingsConfigDict(env_prefix="MINIMAX_", env_file=".env", extra="ignore")
+
+    api_key: str = ""
+    group_id: str = ""
+    voice_id: str = "male-qn-jingying"
+    tts_model: str = "speech-2.8-hd"
+    base_url: str = "https://api.minimax.chat"
 
 
 def _sha256_key(payload: str) -> str:
@@ -20,8 +32,8 @@ def _sha256_key(payload: str) -> str:
 class MiniMaxTTSClient:
     """Synthesizes natural Chinese/English voiceover via MiniMax Speech API, with local cache & edge-tts fallback.
 
-    Environment variables:
-    - ``MINIMAX_API_KEY``: MiniMax API bearer token (if unset and ``allow_fallback=True``, falls back to ``edge-tts``)
+    Environment variables (auto-loaded from `.env` if present):
+    - ``MINIMAX_API_KEY``: MiniMax API bearer token (if unset and ``allow_edge_fallback=True``, falls back to ``edge-tts``)
     - ``MINIMAX_GROUP_ID``: optional MiniMax GroupId query parameter
     - ``MINIMAX_VOICE_ID``: default voice ID (e.g. cloned or designed channel voice)
     - ``MINIMAX_TTS_MODEL``: default ``"speech-2.8-hd"``
@@ -40,11 +52,12 @@ class MiniMaxTTSClient:
         allow_edge_fallback: bool = True,
         timeout_sec: float = 45.0,
     ) -> None:
-        self.api_key = api_key if api_key is not None else os.environ.get("MINIMAX_API_KEY", "").strip()
-        self.group_id = group_id if group_id is not None else os.environ.get("MINIMAX_GROUP_ID", "").strip()
-        self.voice_id = voice_id or os.environ.get("MINIMAX_VOICE_ID", "male-qn-jingying")
-        self.model = model or os.environ.get("MINIMAX_TTS_MODEL", "speech-2.8-hd")
-        self.base_url = (base_url or os.environ.get("MINIMAX_BASE_URL", "https://api.minimax.chat")).rstrip("/")
+        env_cfg = MiniMaxTTSSettings()
+        self.api_key = (api_key if api_key is not None else env_cfg.api_key).strip()
+        self.group_id = (group_id if group_id is not None else env_cfg.group_id).strip()
+        self.voice_id = (voice_id or env_cfg.voice_id).strip()
+        self.model = (model or env_cfg.tts_model).strip()
+        self.base_url = (base_url or env_cfg.base_url).rstrip("/")
         self.cache_dir = cache_dir or (Path.home() / ".cache" / "maker1" / "tts")
         self.allow_edge_fallback = allow_edge_fallback
         self.timeout_sec = timeout_sec
