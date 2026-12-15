@@ -2,7 +2,7 @@
 
 将 **AI/Agent 创意与审片**（留在 MacBook）和 **纯硬件重度像素渲染**（交给 Windows `i7-14600KF + RTX 4060`）彻底解耦：
 
-- **固定复用底层库**：[`7skulll/libs@38884d2`](https://github.com/7skulll/libs/commit/38884d223a2df00bb768bb96862ebaf5d3deca8f)（内置 `detect_hw_encoders`、`h264_nvenc` / `h264_videotoolbox`、`qtrle` 无损透明层、`workers` 多进程分片并行）
+- **固定复用底层库**：[`7skulll/libs@1cbcf7c`](https://github.com/7skulll/libs/commit/1cbcf7c384eeaad2a0baa512b6b95798192c1a2b)（内置 `detect_hw_encoders`、`h264_nvenc` / `h264_videotoolbox`、`qtrle` 无损透明层、`workers` 多进程分片并行、编码器感知/流复制拼接与并行 Contact Sheet）
 - **Agent 行为规范**：见 [AGENTS.md](AGENTS.md)（**禁止在 Mac 上直接跑全片长视频渲染**）
 - **双机架构设计文档**：见 [docs/windows_render_node_plan.md](docs/windows_render_node_plan.md)
 

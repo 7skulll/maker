@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
+import subprocess
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from libs.core import ContentCache, cache_key
 from libs.media_kit import (
-    concatenate_videos,
+    build_video_encode_args,
     detect_hw_encoders,
     extract_frame,
     measure_loudness,
@@ -24,7 +28,6 @@ from libs.motion_kit import (
     apply_color_grade,
     concatenate_with_transitions,
     overlay_visual_layer,
-    render_contact_sheet,
     render_html_frames,
     render_motion_image_clip,
 )
@@ -63,12 +66,13 @@ class RenderExecutionResult:
 class HardwareRenderEngine:
     """Executes a portable RenderManifest using local GPU (NVENC/VideoToolbox) and multi-core Chromium sharding."""
 
-    ENGINE_VERSION = "maker2-hw-engine/1.0"
+    ENGINE_VERSION = "maker2-hw-engine/1.1"
 
     def __init__(self, settings: Maker2Settings) -> None:
         self.settings = settings
         self.settings.ensure_dirs()
         self.act_cache = ContentCache(settings.cache_dir, max_total_bytes=settings.max_cache_bytes)
+        self._cache_lock = threading.Lock()
 
     def _resolve_encoder(self, requested: str) -> tuple[str, str]:
         hw = detect_hw_encoders(ffmpeg_bin=self.settings.ffmpeg_bin, probe_hardware=True)
@@ -85,6 +89,201 @@ class HardwareRenderEngine:
             }
             return requested, codec_map.get(requested, "libx264")
         return "cpu", "libx264"
+
+    def _render_plate_base(
+        self,
+        *,
+        act: ActRenderSpec,
+        plate_file: Path,
+        sec_plate_file: Path | None,
+        work_dir: Path,
+        width: int,
+        height: int,
+        fps: int,
+        dur_sec: float,
+        crf: int,
+        preset: str,
+        encoder: str,
+    ) -> Path:
+        """Render the Ken-Burns plate base clip(s) for a hybrid_overlay act."""
+        base_mp4 = work_dir / f"base_{act.act_id}.mp4"
+        common = dict(
+            width=width,
+            height=height,
+            fps=fps,
+            motion=act.plate_motion,
+            start_scale=act.plate_start_scale,
+            end_scale=act.plate_end_scale,
+            focus=act.plate_focus,
+            crf=crf,
+            preset=preset,
+            encoder=encoder,
+            timeout_seconds=self.settings.subprocess_timeout_sec,
+            ffmpeg_bin=self.settings.ffmpeg_bin,
+        )
+        if sec_plate_file is not None and act.secondary_plate_cut_sec is not None:
+            xf = act.secondary_plate_xfade_sec
+            cut = min(dur_sec - 0.5, max(0.5, act.secondary_plate_cut_sec))
+            base_a = work_dir / f"base_{act.act_id}_a.mp4"
+            base_b = work_dir / f"base_{act.act_id}_b.mp4"
+            with ThreadPoolExecutor(max_workers=2, thread_name_prefix="maker2-plate") as pool:
+                fa = pool.submit(
+                    render_motion_image_clip,
+                    plate_file,
+                    base_a,
+                    duration_sec=cut + xf * 0.5,
+                    **common,
+                )
+                fb = pool.submit(
+                    render_motion_image_clip,
+                    sec_plate_file,
+                    base_b,
+                    duration_sec=max(0.5, (dur_sec - cut) + xf * 0.5),
+                    **common,
+                )
+                fa.result()
+                fb.result()
+            try:
+                concatenate_with_transitions(
+                    [base_a, base_b],
+                    base_mp4,
+                    width=width,
+                    height=height,
+                    fps=fps,
+                    transition="fade",
+                    transition_sec=xf,
+                    audio_mode="drop",
+                    crf=crf,
+                    preset=preset,
+                    encoder=encoder,
+                    timeout_seconds=self.settings.subprocess_timeout_sec,
+                    ffmpeg_bin=self.settings.ffmpeg_bin,
+                    ffprobe_bin=self.settings.ffprobe_bin,
+                )
+            finally:
+                base_a.unlink(missing_ok=True)
+                base_b.unlink(missing_ok=True)
+        else:
+            render_motion_image_clip(plate_file, base_mp4, duration_sec=dur_sec, **common)
+        return base_mp4
+
+    def _concat_copy(self, inputs: list[Path], output: Path, work_dir: Path) -> bool:
+        """Stream-copy concatenate homogeneous MP4 segments via concat demuxer (no re-encode)."""
+        list_file = work_dir / f"{output.stem}_concat_list.txt"
+        lines = []
+        for p in inputs:
+            escaped = str(Path(p).resolve()).replace("\\", "/").replace("'", "'\\''")
+            lines.append(f"file '{escaped}'")
+        list_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        tmp = output.with_name(f"{output.stem}_copy_tmp.mp4")
+        cmd = [
+            self.settings.ffmpeg_bin,
+            "-y", "-v", "error",
+            "-f", "concat", "-safe", "0",
+            "-i", str(list_file),
+            "-an", "-c", "copy", "-movflags", "+faststart",
+            str(tmp),
+        ]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                timeout=self.settings.subprocess_timeout_sec,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            tmp.unlink(missing_ok=True)
+            return False
+        if proc.returncode != 0 or not tmp.exists() or tmp.stat().st_size == 0:
+            tmp.unlink(missing_ok=True)
+            return False
+        os.replace(tmp, output)
+        return True
+
+    def _concat_reencode(
+        self,
+        inputs: list[Path],
+        output: Path,
+        *,
+        width: int,
+        height: int,
+        fps: int,
+        encoder: str,
+        crf: int,
+        preset: str,
+    ) -> None:
+        """Re-encode fallback for heterogeneous hard-cut segments using the configured encoder (NVENC)."""
+        tmp = output.with_name(f"{output.stem}_enc_tmp.mp4")
+        filters: list[str] = []
+        labels: list[str] = []
+        for idx, _p in enumerate(inputs):
+            filters.append(
+                f"[{idx}:v:0]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                f"crop={width}:{height},fps={fps},format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{idx}]"
+            )
+            labels.append(f"[v{idx}]")
+        filters.append(f"{''.join(labels)}concat=n={len(labels)}:v=1:a=0[video]")
+        v_args = build_video_encode_args(
+            encoder=encoder,
+            crf=crf,
+            preset=preset,
+            pix_fmt="yuv420p",
+            color_bt709=True,
+            ffmpeg_bin=self.settings.ffmpeg_bin,
+        )
+        cmd: list[str] = [self.settings.ffmpeg_bin, "-y", "-v", "error"]
+        for p in inputs:
+            cmd.extend(["-i", str(p)])
+        cmd.extend(
+            [
+                "-filter_complex", ";".join(filters),
+                "-map", "[video]", "-an",
+                *v_args,
+                "-movflags", "+faststart",
+                str(tmp),
+            ]
+        )
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                timeout=self.settings.subprocess_timeout_sec,
+                check=False,
+            )
+            if proc.returncode != 0 or not tmp.exists():
+                err = (proc.stderr or b"").decode("utf-8", errors="replace").strip()[-600:]
+                raise RuntimeError(f"maker2 concat re-encode failed: {err}")
+            os.replace(tmp, output)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def _concat_hard_cut_groups(
+        self,
+        group_files: list[Path],
+        output: Path,
+        *,
+        work_dir: Path,
+        width: int,
+        height: int,
+        fps: int,
+        encoder: str,
+        crf: int,
+        preset: str,
+    ) -> str:
+        """Try stream-copy concat first; fall back to encoder-accelerated re-encode."""
+        if self.settings.fast_concat and self._concat_copy(group_files, output, work_dir):
+            return "copy"
+        self._concat_reencode(
+            group_files,
+            output,
+            width=width,
+            height=height,
+            fps=fps,
+            encoder=encoder,
+            crf=crf,
+            preset=preset,
+        )
+        return "reencode"
 
     def _render_single_act(
         self,
@@ -130,10 +329,11 @@ class HardwareRenderEngine:
             },
         )
         act_out = work_dir / f"act_{act.act_id}.mp4"
-        cached = self.act_cache.get(ckey)
-        if cached is not None and Path(cached["path"]).exists():
-            shutil.copy2(cached["path"], act_out)
-            return act_out, True
+        with self._cache_lock:
+            cached = self.act_cache.get(ckey)
+            if cached is not None and Path(cached["path"]).exists():
+                shutil.copy2(cached["path"], act_out)
+                return act_out, True
 
         if act.mode == "opaque_html":
             render_html_frames(
@@ -149,6 +349,8 @@ class HardwareRenderEngine:
                 crf=crf,
                 preset=preset,
                 workers=workers,
+                webgl=self.settings.gpu_browser,
+                webgl_backend="hardware" if self.settings.gpu_browser else "auto",
                 block_external_requests=True,
                 allowed_local_roots=[bundle_dir],
                 timeout_seconds=self.settings.subprocess_timeout_sec,
@@ -158,84 +360,29 @@ class HardwareRenderEngine:
             assert plate_file is not None
             dur_sec = duration_frames / float(fps)
             base_mp4 = work_dir / f"base_{act.act_id}.mp4"
-            if sec_plate_file is not None and act.secondary_plate_cut_sec is not None:
-                xf = act.secondary_plate_xfade_sec
-                cut = min(dur_sec - 0.5, max(0.5, act.secondary_plate_cut_sec))
-                base_a = work_dir / f"base_{act.act_id}_a.mp4"
-                base_b = work_dir / f"base_{act.act_id}_b.mp4"
-                render_motion_image_clip(
-                    plate_file,
-                    base_a,
-                    duration_sec=cut + xf * 0.5,
-                    width=width,
-                    height=height,
-                    fps=fps,
-                    motion=act.plate_motion,
-                    start_scale=act.plate_start_scale,
-                    end_scale=act.plate_end_scale,
-                    focus=act.plate_focus,
-                    crf=crf,
-                    preset=preset,
-                    encoder=encoder,
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                )
-                render_motion_image_clip(
-                    sec_plate_file,
-                    base_b,
-                    duration_sec=max(0.5, (dur_sec - cut) + xf * 0.5),
-                    width=width,
-                    height=height,
-                    fps=fps,
-                    motion=act.plate_motion,
-                    start_scale=act.plate_start_scale,
-                    end_scale=act.plate_end_scale,
-                    focus=act.plate_focus,
-                    crf=crf,
-                    preset=preset,
-                    encoder=encoder,
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                )
-                concatenate_with_transitions(
-                    [base_a, base_b],
-                    base_mp4,
-                    width=width,
-                    height=height,
-                    fps=fps,
-                    transition="fade",
-                    transition_sec=xf,
-                    audio_mode="drop",
-                    crf=crf,
-                    preset=preset,
-                    encoder=encoder,
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                    ffprobe_bin=self.settings.ffprobe_bin,
-                )
-                base_a.unlink(missing_ok=True)
-                base_b.unlink(missing_ok=True)
-            else:
-                render_motion_image_clip(
-                    plate_file,
-                    base_mp4,
-                    duration_sec=dur_sec,
-                    width=width,
-                    height=height,
-                    fps=fps,
-                    motion=act.plate_motion,
-                    start_scale=act.plate_start_scale,
-                    end_scale=act.plate_end_scale,
-                    focus=act.plate_focus,
-                    crf=crf,
-                    preset=preset,
-                    encoder=encoder,
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                )
-
             ext_map = {"qtrle": ".mov", "ffv1": ".mkv", "vp9": ".webm"}
             ov_path = work_dir / f"ov_{act.act_id}{ext_map.get(alpha_codec, '.mov')}"
+            plate_kwargs = dict(
+                act=act,
+                plate_file=plate_file,
+                sec_plate_file=sec_plate_file,
+                work_dir=work_dir,
+                width=width,
+                height=height,
+                fps=fps,
+                dur_sec=dur_sec,
+                crf=crf,
+                preset=preset,
+                encoder=encoder,
+            )
+            plate_executor: ThreadPoolExecutor | None = None
+            plate_future = None
+            if self.settings.overlap_hybrid:
+                # Plate Ken-Burns clip and transparent HTML overlay are independent: render concurrently.
+                plate_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"maker2-plate-{act.act_id}")
+                plate_future = plate_executor.submit(self._render_plate_base, **plate_kwargs)
+            else:
+                self._render_plate_base(**plate_kwargs)
             try:
                 render_html_frames(
                     html_file,
@@ -250,11 +397,15 @@ class HardwareRenderEngine:
                     crf=crf,
                     preset=preset,
                     workers=workers,
+                    webgl=self.settings.gpu_browser,
+                    webgl_backend="hardware" if self.settings.gpu_browser else "auto",
                     block_external_requests=True,
                     allowed_local_roots=[bundle_dir],
                     timeout_seconds=self.settings.subprocess_timeout_sec,
                     ffmpeg_bin=self.settings.ffmpeg_bin,
                 )
+                if plate_future is not None:
+                    plate_future.result()
                 overlay_visual_layer(
                     base_mp4,
                     ov_path,
@@ -270,12 +421,104 @@ class HardwareRenderEngine:
                     ffprobe_bin=self.settings.ffprobe_bin,
                 )
             finally:
+                if plate_executor is not None:
+                    plate_executor.shutdown(wait=True)
+                    if plate_future is not None:
+                        plate_future.exception()
                 # Immediately reclaim large lossless alpha intermediate & base plate video
                 ov_path.unlink(missing_ok=True)
                 base_mp4.unlink(missing_ok=True)
 
-        self.act_cache.put(ckey, act_out)
+        with self._cache_lock:
+            self.act_cache.put(ckey, act_out)
         return act_out, False
+
+    def _probe_duration(self, video_path: Path) -> float:
+        cmd = [
+            self.settings.ffprobe_bin,
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            str(video_path),
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+        try:
+            return float((proc.stdout or "").strip())
+        except ValueError:
+            return 0.0
+
+    def _render_contact_sheet_fast(
+        self,
+        video_path: Path,
+        output_path: Path,
+        *,
+        cols: int,
+        rows: int,
+        thumb_width: int,
+        annotate: bool = True,
+        timeout_seconds: float = 300.0,
+    ) -> dict[str, Any]:
+        """Contact sheet with parallel frame extraction (libs extracts all frames sequentially)."""
+        import tempfile
+        from PIL import Image, ImageDraw
+
+        dur = self._probe_duration(video_path)
+        count = cols * rows
+        if count <= 1:
+            sample_ts = [max(0.0, dur * 0.5)]
+        else:
+            step = dur / (count + 1)
+            sample_ts = [round(step * (i + 1), 3) for i in range(count)]
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="contact_sheet_") as td:
+            td_path = Path(td)
+
+            def _extract(item: tuple[int, float]) -> tuple[float, Any]:
+                idx, ts = item
+                frame_p = td_path / f"f_{idx:03d}.png"
+                cmd = [
+                    self.settings.ffmpeg_bin, "-y", "-v", "error",
+                    "-ss", f"{ts:.3f}", "-i", str(video_path),
+                    "-frames:v", "1", "-vf", f"scale={thumb_width}:-2",
+                    str(frame_p),
+                ]
+                proc = subprocess.run(cmd, capture_output=True, timeout=timeout_seconds, check=False)
+                if proc.returncode != 0 or not frame_p.exists():
+                    raise RuntimeError(f"contact sheet frame extraction failed at {ts:.2f}s")
+                with Image.open(frame_p) as im:
+                    return ts, im.convert("RGB").copy()
+
+            with ThreadPoolExecutor(
+                max_workers=min(8, max(1, len(sample_ts))), thread_name_prefix="maker2-sheet"
+            ) as pool:
+                thumbs = list(pool.map(_extract, enumerate(sample_ts)))
+
+        cell_w, cell_h = thumbs[0][1].size
+        pad = 8
+        sheet_w = cols * cell_w + (cols + 1) * pad
+        sheet_h = rows * cell_h + (rows + 1) * pad
+        canvas = Image.new("RGB", (sheet_w, sheet_h), (18, 18, 22))
+        draw = ImageDraw.Draw(canvas)
+        for idx, (ts, im) in enumerate(thumbs):
+            r = idx // cols
+            c = idx % cols
+            x0 = pad + c * (cell_w + pad)
+            y0 = pad + r * (cell_h + pad)
+            if im.size != (cell_w, cell_h):
+                im = im.resize((cell_w, cell_h))
+            canvas.paste(im, (x0, y0))
+            if annotate:
+                label = f"#{idx + 1} {ts:.2f}s"
+                draw.rectangle([x0 + 4, y0 + 4, x0 + 4 + len(label) * 7 + 8, y0 + 22], fill=(0, 0, 0))
+                draw.text((x0 + 8, y0 + 6), label, fill=(255, 220, 60))
+        tmp = out.with_name(f"{out.stem}_tmp.png")
+        try:
+            canvas.save(tmp, format="PNG")
+            os.replace(tmp, out)
+        finally:
+            tmp.unlink(missing_ok=True)
+        return {"path": str(out), "count": len(thumbs), "timestamps": sample_ts}
 
     def execute_bundle(
         self,
@@ -302,7 +545,12 @@ class HardwareRenderEngine:
         requested_enc = encoder_override or manifest.encoder or self.settings.default_encoder
         encoder, encoder_codec = self._resolve_encoder(requested_enc)
         alpha_codec = manifest.alpha_codec or self.settings.default_alpha_codec
-        workers = workers_override or manifest.workers or self.settings.default_workers
+        if workers_override:
+            workers = workers_override
+        else:
+            # Auto-boost manifest shard count up to the local hardware budget (capped by worker_budget).
+            workers = max(manifest.workers or 1, self.settings.default_workers)
+            workers = min(workers, max(1, int(self.settings.worker_budget)))
 
         if mode == "preview":
             width = _even(manifest.width // 2)
@@ -323,12 +571,26 @@ class HardwareRenderEngine:
             if on_progress:
                 on_progress(stage, pct, current_act, hits)
 
-        # 1. Render all acts (with per-act ContentCache)
-        act_videos: list[tuple[ActRenderSpec, Path]] = []
-        cache_hits = 0
+        # 1. Render all acts (bounded concurrency, each with its own ContentCache entry)
         total_acts = len(manifest.acts)
-        for idx, act in enumerate(manifest.acts):
-            _report("rendering_acts", round((idx / max(1, total_acts)) * 72.0, 1), act.act_id, cache_hits)
+        budget = max(1, int(self.settings.worker_budget))
+        parallel = min(max(1, int(self.settings.parallel_acts)), total_acts)
+        per_act_workers: list[int] = [workers] * total_acts
+        if parallel > 1:
+            # Split the manifest's shard budget across concurrent acts so the total number of
+            # Chromium processes and NVENC encoder sessions stays bounded (consumer drivers cap
+            # concurrent NVENC sessions; this mirrors bounded-concurrency frame renderers).
+            parallel = min(parallel, max(1, workers // 2))
+            base_w, rem = divmod(workers, parallel)
+            per_act_workers = [base_w + (1 if (i % parallel) < rem else 0) for i in range(total_acts)]
+            per_act_workers = [max(1, w) for w in per_act_workers]
+        cache_hits = 0
+        act_timings: dict[str, float] = {}
+        t_acts = time.time()
+        _report("rendering_acts", 0.0, manifest.acts[0].act_id, cache_hits)
+
+        def _run_act(idx: int, act: ActRenderSpec) -> tuple[int, str, Path, bool, float]:
+            st = time.time()
             scaled_frames = max(1, int(round(act.duration_frames * fps_ratio)))
             vid_path, hit = self._render_single_act(
                 act=act,
@@ -342,14 +604,40 @@ class HardwareRenderEngine:
                 alpha_codec=alpha_codec,
                 crf=crf,
                 preset=preset,
-                workers=workers,
+                workers=per_act_workers[idx],
             )
-            if hit:
-                cache_hits += 1
-            act_videos.append((act, vid_path))
+            return idx, act.act_id, vid_path, hit, round(time.time() - st, 2)
+
+        act_results: dict[int, Path] = {}
+        if parallel <= 1 or total_acts <= 1:
+            for idx, act in enumerate(manifest.acts):
+                ridx, act_id, vid_path, hit, sec = _run_act(idx, act)
+                act_results[ridx] = vid_path
+                act_timings[act_id] = sec
+                if hit:
+                    cache_hits += 1
+                _report("rendering_acts", round(((idx + 1) / total_acts) * 72.0, 1), act_id, cache_hits)
+        else:
+            with ThreadPoolExecutor(max_workers=parallel, thread_name_prefix="maker2-act") as pool:
+                futures = [pool.submit(_run_act, idx, act) for idx, act in enumerate(manifest.acts)]
+                completed = 0
+                for fut in as_completed(futures):
+                    ridx, act_id, vid_path, hit, sec = fut.result()
+                    act_results[ridx] = vid_path
+                    act_timings[act_id] = sec
+                    if hit:
+                        cache_hits += 1
+                    completed += 1
+                    _report("rendering_acts", round((completed / total_acts) * 72.0, 1), act_id, cache_hits)
+        act_videos: list[tuple[ActRenderSpec, Path]] = [
+            (act, act_results[i]) for i, act in enumerate(manifest.acts)
+        ]
+        acts_sec = round(time.time() - t_acts, 2)
 
         # 2. Stitch acts honoring hard_cut vs fade/dissolve transitions
         _report("stitching", 76.0, None, cache_hits)
+        t_stitch = time.time()
+        concat_mode = "single"
         stitched_mp4 = work_dir / "stitched_silent.mp4"
         if len(act_videos) == 1:
             shutil.copy2(act_videos[0][1], stitched_mp4)
@@ -392,23 +680,23 @@ class HardwareRenderEngine:
 
             if len(group_files) == 1:
                 shutil.copy2(group_files[0], stitched_mp4)
+                concat_mode = "single_group"
             else:
-                concatenate_videos(
+                concat_mode = self._concat_hard_cut_groups(
                     group_files,
                     stitched_mp4,
+                    work_dir=work_dir,
                     width=width,
                     height=height,
                     fps=fps,
-                    fit_mode="cover",
-                    audio_mode="drop",
+                    encoder=encoder,
                     crf=crf,
                     preset=preset,
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                    ffprobe_bin=self.settings.ffprobe_bin,
                 )
+        stitch_sec = round(time.time() - t_stitch, 2)
 
         # 3. Optional unified cinema color grade (NVENC / VideoToolbox accelerated)
+        t_grade = time.time()
         video_ready = stitched_mp4
         if manifest.color_grade.enabled:
             _report("color_grading", 84.0, None, cache_hits)
@@ -431,9 +719,11 @@ class HardwareRenderEngine:
                 ffmpeg_bin=self.settings.ffmpeg_bin,
             )
             video_ready = graded_mp4
+        grade_sec = round(time.time() - t_grade, 2)
 
         # 4. Audio mux
         _report("muxing", 90.0, None, cache_hits)
+        t_mux = time.time()
         final_mp4 = output_dir / f"{manifest.job_slug}_{mode}.mp4"
         audio_path = (
             (bundle_dir / manifest.audio.master_audio_path)
@@ -455,41 +745,61 @@ class HardwareRenderEngine:
             )
         else:
             shutil.copy2(video_ready, final_mp4)
+        mux_sec = round(time.time() - t_mux, 2)
 
-        # 5. Subtitles, Contact Sheet, Cover & Verification
+        # 5. Subtitles, Contact Sheet, Cover & Verification (independent QA jobs run concurrently)
         _report("verifying", 95.0, None, cache_hits)
+        t_verify = time.time()
         srt_path: Path | None = None
         if manifest.subtitles:
             srt_path = output_dir / f"{manifest.job_slug}_{mode}.srt"
             write_srt([c.model_dump() for c in manifest.subtitles], srt_path)
 
         contact_sheet_path = output_dir / f"{manifest.job_slug}_{mode}_contact_sheet.png"
-        render_contact_sheet(
-            final_mp4,
-            contact_sheet_path,
-            cols=manifest.contact_sheet_cols,
-            rows=manifest.contact_sheet_rows,
-            thumb_width=min(420, max(160, width // 4)),
-            annotate=True,
-            timeout_seconds=self.settings.subprocess_timeout_sec,
-            ffmpeg_bin=self.settings.ffmpeg_bin,
-            ffprobe_bin=self.settings.ffprobe_bin,
-        )
-
-        ver = verify_video_output(
-            final_mp4,
-            expected_width=width,
-            expected_height=height,
-            expected_pix_fmt="yuv420p",
-            require_audio=bool(audio_path and audio_path.exists()),
-            ffprobe_bin=self.settings.ffprobe_bin,
-        )
-        probe_dur = float((ver.get("probe") or {}).get("duration_sec") or 1.0)
-        cover_ts = manifest.cover_time_sec if manifest.cover_time_sec is not None else min(probe_dur * 0.5, max(0.1, probe_dur - 0.2))
+        thumb_width = min(420, max(160, width // 4))
+        has_audio = bool(audio_path and audio_path.exists())
         cover_path = output_dir / f"{manifest.job_slug}_{mode}_cover.png"
-        extract_frame(final_mp4, cover_ts, cover_path, width=width, ffmpeg_bin=self.settings.ffmpeg_bin)
+        with ThreadPoolExecutor(max_workers=4, thread_name_prefix="maker2-qa") as qa_pool:
+            fut_sheet = qa_pool.submit(
+                self._render_contact_sheet_fast,
+                final_mp4,
+                contact_sheet_path,
+                cols=manifest.contact_sheet_cols,
+                rows=manifest.contact_sheet_rows,
+                thumb_width=thumb_width,
+                annotate=True,
+                timeout_seconds=self.settings.subprocess_timeout_sec,
+            )
+            fut_ver = qa_pool.submit(
+                verify_video_output,
+                final_mp4,
+                expected_width=width,
+                expected_height=height,
+                expected_pix_fmt="yuv420p",
+                require_audio=has_audio,
+                ffprobe_bin=self.settings.ffprobe_bin,
+            )
+            fut_loud = (
+                qa_pool.submit(measure_loudness, final_mp4, ffmpeg_bin=self.settings.ffmpeg_bin)
+                if has_audio
+                else None
+            )
+            ver = fut_ver.result()
+            probe_dur = float((ver.get("probe") or {}).get("duration_sec") or 1.0)
+            cover_ts = manifest.cover_time_sec if manifest.cover_time_sec is not None else min(probe_dur * 0.5, max(0.1, probe_dur - 0.2))
+            fut_cover = qa_pool.submit(
+                extract_frame,
+                final_mp4,
+                cover_ts,
+                cover_path,
+                width=width,
+                ffmpeg_bin=self.settings.ffmpeg_bin,
+            )
+            fut_sheet.result()
+            loud = fut_loud.result() if fut_loud is not None else None
+            fut_cover.result()
+        verify_sec = round(time.time() - t_verify, 2)
 
-        loud = measure_loudness(final_mp4, ffmpeg_bin=self.settings.ffmpeg_bin) if (audio_path and audio_path.exists()) else None
         elapsed = round(time.time() - t0, 2)
         qa_summary = {
             "ok": bool(ver.get("ok", False)),
@@ -497,10 +807,22 @@ class HardwareRenderEngine:
             "render_mode": mode,
             "encoder_used": f"{encoder} ({encoder_codec})",
             "workers": workers,
+            "workers_per_act": per_act_workers,
+            "parallel_acts": parallel,
+            "worker_budget": budget,
+            "concat_mode": concat_mode,
             "alpha_codec": alpha_codec,
             "cache_hits": cache_hits,
             "total_acts": total_acts,
             "elapsed_sec": elapsed,
+            "timings": {
+                "acts_sec": acts_sec,
+                "act_sec": act_timings,
+                "stitch_sec": stitch_sec,
+                "grade_sec": grade_sec,
+                "mux_sec": mux_sec,
+                "verify_sec": verify_sec,
+            },
             "verify_video_output": ver,
             "loudness": loud,
         }

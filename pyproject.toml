@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Media production system for short videos, graphic cards, and articles"
 requires-python = ">=3.11"
 dependencies = [
-    "7skulll-libs[image,outline,motion] @ git+https://github.com/7skulll/libs.git@38884d223a2df00bb768bb96862ebaf5d3deca8f",
+    "7skulll-libs[image,outline,motion] @ git+https://github.com/7skulll/libs.git@1cbcf7c384eeaad2a0baa512b6b95798192c1a2b",
     "fastapi>=0.115,<1",
     "uvicorn[standard]>=0.32,<1",
     "pydantic>=2.9,<3",

@@ -1,7 +1,7 @@
 # 双机异构算力与 Windows 渲染节点方案（MacBook + i7-14600KF / RTX 4060）
 
 > **目标**：在不妥协任何画质（甚至优于单机 V3）的前提下，将单期 3 分钟 1080p 混合媒介视频的渲染耗时从 MacBook 的 **35–40 分钟** 压降至 **2–5 分钟**，实现人机流水线重叠与硬件资源利用最大化。  
-> **底层前置已完成**：`7skulll/libs` 已升级并推送至 `main`（commit `38884d2`），内置 GPU 硬件编码自动探测（NVENC / VideoToolbox / QSV / VAAPI）、无损透明中间层（`qtrle` / `ffv1`）与多进程分片并行渲染（`workers`）。
+> **底层前置已完成**：`7skulll/libs` 已升级并推送至 `main`（commit `1cbcf7c`），内置 GPU 硬件编码自动探测（NVENC / VideoToolbox / QSV / VAAPI）、无损透明中间层（`qtrle` / `ffv1`）、多进程分片并行渲染（`workers`）、编码器感知/流复制无损拼接与并行 Contact Sheet。
 
 ---
 

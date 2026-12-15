@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -21,7 +22,17 @@ class Maker2Settings(BaseSettings):
     # Hardware acceleration defaults (auto-detects RTX 4060 h264_nvenc on Windows, VideoToolbox on Mac)
     default_encoder: Literal["auto", "nvenc", "videotoolbox", "qsv", "vaapi", "cpu"] = "auto"
     default_alpha_codec: Literal["qtrle", "ffv1", "vp9"] = "qtrle"
-    default_workers: int = Field(default_factory=lambda: max(2, min(6, (os.cpu_count() or 4) // 2)))
+    default_workers: int = Field(default_factory=lambda: max(2, min(8, (os.cpu_count() or 4) // 2)))
+    # Concurrent acts (each act internally shards Chromium workers). Capped by worker_budget // workers.
+    parallel_acts: int = Field(default=4, ge=1, le=16)
+    # Upper bound for simultaneous Chromium shard processes across all concurrent acts.
+    worker_budget: int = Field(default_factory=lambda: max(4, min(12, (os.cpu_count() or 4) // 2)))
+    # Stream-copy hard-cut stitching when possible (falls back to GPU re-encode).
+    fast_concat: bool = True
+    # Render hybrid_overlay plate base clip concurrently with transparent HTML overlay.
+    overlap_hybrid: bool = True
+    # Use the GPU (ANGLE/D3D11) for headless Chromium compositing & canvas rasterization (Windows).
+    gpu_browser: bool = Field(default_factory=lambda: sys.platform == "win32")
     max_cache_bytes: int = 10 * 1024 * 1024 * 1024  # 10 GB NVMe act cache
     subprocess_timeout_sec: float = 900.0
     ffmpeg_bin: str = "ffmpeg"
