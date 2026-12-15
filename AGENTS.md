@@ -57,18 +57,42 @@
 
 ---
 
-## 三、Windows 端 `maker2` 常用命令速查
+## 三、Mac `maker1` ↔ Windows `maker2` 双向交接规范（人工/双 Agent 协作）
 
-```powershell
-# 1. 硬件体检（验证 RTX 4060 h264_nvenc）
-.\.venv\Scripts\maker2.exe doctor
+当你在 **Mac** 与 **Windows** 两台电脑上分别使用 Agent 协作（或由 `maker2 watch-git` 无人值守监听）时，统一遵守以下双向交接协议：
 
-# 2. 自动监听 Gitee 共享工单仓库（推荐，每 20 秒轮询，新任务自动 4060 渲染并回传 Contact Sheet）
-.\.venv\Scripts\maker2.exe watch-git D:\makerjobs --poll-sec 20
+### 1. Mac 端 `maker1` Agent 交出前必做检查（Hand-off Out）
 
-# 3. 单次拉取并渲染（适合 Windows Agent 人工交接模式）
-.\.venv\Scripts\maker2.exe watch-git D:\makerjobs --once
+在把任务交接给 Windows `maker2` 前，Mac Agent 必须完成并向用户输出以下 4 项交接信息：
+1. 确认已通过 `.venv/bin/maker1 audit <bundle_dir>`（`dom_overflow=False`、`safe_zone_violation=False`、`failed_fonts=[]`）且 0 绝对路径；
+2. 已执行 `.venv/bin/maker1 push-git <bundle_dir> --repo ~/Desktop/makerjobs --mode <preview|final>` 将工单（含 `render_manifest.json`、`HANDOFF.md`、`job_trigger.json`）成功推送到 `https://gitee.com/guanyue-li/makerjobs`；
+3. 向用户提供明确的 **交接摘要**：
+   - `job_slug` 与 `bundle_sha256` 前 8 位；
+   - `render_mode`（`preview` 或 `final`）、幕数与总帧数；
+   - 预期产物路径（Gitee `results/<job_slug>/` 与 Windows 本地 `D:\makerjobs\local_outputs\<job_slug>\`）；
+4. 附上一句可直接复制发给 Windows `maker2` Agent 的标准指令：
+   > “请按 `AGENTS.md` 执行 `maker2` 渲染交接：拉取 `D:\makerjobs` 最新工单 `<job_slug>`，用本机 14600KF + RTX 4060 完成渲染并将 Contact Sheet 与 `qa_report.json` 推回 Gitee。”
 
-# 4. 或直接启动 HTTP 算力服（带 Web 监控页）
-.\.venv\Scripts\maker2.exe serve --host 0.0.0.0 --port 8090
-```
+### 2. Windows 端 `maker2` Agent 接手与回传规范（Hand-off In & Return）
+
+当会话运行在 **Windows（i7-14600KF + RTX 4060）** 时，Agent 自动以 **`maker2` 纯硬件算力执行端** 身份工作：
+- **接手前先确认环境**：首次运行先执行 `.\.venv\Scripts\maker2.exe doctor`，确认 `preferred_h264: h264_nvenc` 与 `playwright_installed: true`。
+- **执行渲染（二选一）**：
+  - **单次交接执行（推荐给 Windows Agent）**：
+    ```powershell
+    .\.venv\Scripts\maker2.exe watch-git D:\makerjobs --once
+    ```
+  - **常驻自动监听模式（无需人工发消息）**：
+    ```powershell
+    .\.venv\Scripts\maker2.exe watch-git D:\makerjobs --poll-sec 20
+    ```
+  - *(或直接局域网/Tailscale 启动 HTTP 算力服：`.\.venv\Scripts\maker2.exe serve --host 0.0.0.0 --port 8090`)*
+- **Windows 端硬约束**：
+  - ❌ 严禁擅自改动口播文案、分镜审美或把大体积 `.mp4/.mov/.wav` 强行提交进 Git；
+  - ✅ 若单幕报错（如编码器参数/临时锁文件），可查看日志自愈重试并保留其余幕的 `act_cache` 缓存；
+  - ✅ 渲染成功后确认 `results/<job_slug>/`（含 `contact_sheet.png`、`cover.png`、`qa_report.json`、`.srt`、`rendered_state.json`）已 `git push` 回 Gitee。
+- **回传给用户 / Mac `maker1` 的标准交付摘要**：
+  - 实测编码器（如 `nvenc (h264_nvenc)`）、耗时（秒）、分幕缓存命中数（`cache_hits / total_acts`）；
+  - `qa_ok` 与响度（LUFS）结果；
+  - Windows 本地终片绝对路径（`D:\makerjobs\local_outputs\<job_slug>\<job_slug>_final.mp4`，方便直接上传 B 站）；
+  - 提示 Mac 端执行 `.venv/bin/maker1 pull-git <job_slug> --repo ~/Desktop/makerjobs` 拉回 12 宫格审片。
