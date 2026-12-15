@@ -1,44 +1,78 @@
-# Maker 媒体制作系统
+# Maker 双机异构媒体制作系统（`maker1` Mac 导演台 + `maker2` Windows GPU/CPU 渲染节点）
 
-独立运行的本地优先媒体制作系统，支持人工（Web UI）与 Agent（REST / CLI）提交素材与制作要求，输出可预览、可局部修改、可校验、可下载的 **短视频**、**图文卡片**、**图文文章** 及 **混合交付包**。
+将 **AI/Agent 创意与审片**（留在 MacBook）和 **纯硬件重度像素渲染**（交给 Windows `i7-14600KF + RTX 4060`）彻底解耦：
 
-- 固定复用 [`7skulll/libs@bf7c557`](https://github.com/7skulll/libs/commit/bf7c55756a4c0e7024a7ef448cdf177764e1dcc6)
-- `libs` 复用清单与能力缺口见 [docs/libs_gaps.md](docs/libs_gaps.md)
+- **固定复用底层库**：[`7skulll/libs@38884d2`](https://github.com/7skulll/libs/commit/38884d223a2df00bb768bb96862ebaf5d3deca8f)（内置 `detect_hw_encoders`、`h264_nvenc` / `h264_videotoolbox`、`qtrle` 无损透明层、`workers` 多进程分片并行）
+- **Agent 行为规范**：见 [AGENTS.md](AGENTS.md)（**禁止在 Mac 上直接跑全片长视频渲染**）
+- **双机架构设计文档**：见 [docs/windows_render_node_plan.md](docs/windows_render_node_plan.md)
 
-## 快速开始
+---
 
-### 1. 安装依赖
+## 一、双系统分工
+
+| 子系统 | 运行机器 | 核心职责 | 入口命令 |
+| :--- | :--- | :--- | :--- |
+| **`maker1`** | **MacBook** | 脚本/HTML 创作、MiniMax `speech-2.8-hd` 配音（带单句缓存，兜底 `edge-tts`）、Layer 1 静帧与 DOM 硬检、打包推送工单、拉回 Contact Sheet 终审 | `maker1` |
+| **`maker2`** | **Windows (14600KF + 4060)** | 纯硬件算力执行：多核分片截帧 + `qtrle` 无损透明 + 4060 `h264_nvenc` 叠合/转场/调色颗粒封装 + 分幕缓存 + 12 宫格 Contact Sheet 与 QA | `maker2` |
+
+---
+
+## 二、快速安装
+
+### MacBook 端（`maker1`）
 
 ```bash
 uv venv .venv --python 3.13
 uv pip install --python .venv/bin/python -e ".[dev]"
+git clone https://gitee.com/guanyue-li/makerjobs.git ~/Desktop/makerjobs
 ```
 
-需要本机已安装 `ffmpeg` / `ffprobe`；图文卡片默认使用 Playwright Chromium（若未安装浏览器可设置 `MAKER_USE_PLAYWRIGHT_RENDERER=false` 自动回退至 Pillow 渲染）。
+### Windows 端（`maker2`，i7-14600KF + RTX 4060）
 
-### 2. 启动服务与工作台
+*(前提：已安装 `Git`、`Python 3.12`、`Gyan.FFmpeg`)*
+
+```powershell
+git clone https://github.com/7skulll/maker.git
+cd maker
+.\scripts\windows_setup_maker2.ps1
+git clone https://gitee.com/guanyue-li/makerjobs.git D:\makerjobs
+```
+
+---
+
+## 三、日常双机协作（推荐 Gitee 共享工单总线）
+
+### 1. Mac 端（`maker1`）：审完 Layer 1 静帧 → 一键推给 Windows
 
 ```bash
-# 启动 API（含 Web UI 与内嵌后台 Worker）
-.venv/bin/maker-api
-# 打开 http://127.0.0.1:8000
+# Layer 1 极速 DOM 硬检 + 关键帧静帧（<15 秒）
+.venv/bin/maker1 audit <bundle_dir>
 
-# 或独立运行后台 Worker 进程
-.venv/bin/maker-worker
+# 推送工单包到 Gitee（https://gitee.com/guanyue-li/makerjobs）
+.venv/bin/maker1 push-git <bundle_dir> --repo ~/Desktop/makerjobs --mode final
+
+# 几分钟后拉回 12 宫格 Contact Sheet 与 QA 报告审片
+.venv/bin/maker1 pull-git <job_slug> --repo ~/Desktop/makerjobs
 ```
 
-### 3. CLI 使用示例
+### 2. Windows 端（`maker2`）：自动监听渲染（14600KF + 4060）
 
-```bash
-.venv/bin/maker create-project "手冲咖啡壶项目"
-.venv/bin/maker upload prj_xxx ./product.png --role product_photo
-.venv/bin/maker submit prj_xxx ./request.json --idempotency-key demo-1
-.venv/bin/maker status job_xxx
-.venv/bin/maker approve job_xxx --stage preview --plan-revision 1
-.venv/bin/maker manifest job_xxx
+```powershell
+# 模式 A：常驻自动轮询 Gitee 新工单（每 20 秒检查一次，渲完自动回传 Contact Sheet + QA）
+.\.venv\Scripts\maker2.exe watch-git D:\makerjobs --poll-sec 20
+
+# 模式 B：单次执行（适合 Windows Agent 人工交接）
+.\.venv\Scripts\maker2.exe watch-git D:\makerjobs --once
+
+# 模式 C：启动局域网/Tailscale HTTP 算力服（带实时 Web 监控仪表盘）
+.\.venv\Scripts\maker2.exe serve --host 0.0.0.0 --port 8090
 ```
 
-### 4. 运行测试
+> 终片 `.mp4` 保存在 Windows 本地 `D:\makerjobs\local_outputs\<job_slug>\`（已被 `.gitignore` 屏蔽，不污染 Git 历史也不触发 100MB 单文件限制）。
+
+---
+
+## 四、运行测试
 
 ```bash
 .venv/bin/pytest -v
