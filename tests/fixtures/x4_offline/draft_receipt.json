@@ -1,0 +1,188 @@
+{
+  "cp_package_validations": [
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0001",
+      "stage": "feedback",
+      "revision": 1,
+      "status": "ready",
+      "decisions_count": 1
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0002",
+      "stage": "feedback",
+      "revision": 2,
+      "status": "ready",
+      "decisions_count": 1
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0003",
+      "stage": "feedback",
+      "revision": 3,
+      "status": "ready",
+      "decisions_count": 1
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0004",
+      "stage": "feedback",
+      "revision": 4,
+      "status": "ready",
+      "decisions_count": 1
+    }
+  ],
+  "ingest_first": {
+    "status": "ingested",
+    "revision_relation": "published_old_revision_isolated_from_new_draft",
+    "attribution_status": "mapped",
+    "proposal": {
+      "proposal_id": "prop_fixture_signal_rev_9d86db3ccf33_rv1_fnd_02_215f5e66",
+      "dedupe_key": "fixture_signal:rev_9d86db3ccf33:rv1:fnd_02_215f5e66",
+      "status": "proposed",
+      "project_id": "fixture_signal",
+      "account_id": "knowledge_video",
+      "published_revision": 7,
+      "release_revision": 7,
+      "revision_relation": "published_old_revision_isolated_from_new_draft",
+      "observation_window": "D7",
+      "platform_metric_definition": "impressions_engagement_rate_pct",
+      "sample_size": 2000,
+      "confounders": [
+        "platform_distribution_variance",
+        "audience_exit_natural_decay"
+      ],
+      "attribution": {
+        "status": "mapped",
+        "published_revision": 7,
+        "release_revision": 7,
+        "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+        "overlaps": [
+          {
+            "shot_id": "H1",
+            "beat_ids": [
+              "B1"
+            ],
+            "sentence_ids": [
+              "S1"
+            ],
+            "claim_refs": [
+              {
+                "claim_id": "C1",
+                "version": 1
+              }
+            ],
+            "overlap_ms": 500,
+            "interval_coverage_ratio": 0.5,
+            "shot_coverage_ratio": 0.5
+          },
+          {
+            "shot_id": "H2",
+            "beat_ids": [
+              "B2"
+            ],
+            "sentence_ids": [
+              "S2"
+            ],
+            "claim_refs": [
+              {
+                "claim_id": "C2",
+                "version": 1
+              }
+            ],
+            "overlap_ms": 500,
+            "interval_coverage_ratio": 0.5,
+            "shot_coverage_ratio": 0.5
+          }
+        ]
+      },
+      "source_observation": {
+        "feedback_id": "fb_8d49e300812c",
+        "review_id": "rev_9d86db3ccf33",
+        "review_version": 1,
+        "finding_id": "fnd_02_215f5e66",
+        "evidence_ids": [
+          "ev_002"
+        ]
+      },
+      "applicable_scope": "account:knowledge_video/project:fixture_signal/rev:7",
+      "suggestion": "inspect_pacing",
+      "counterexamples": [
+        "若观众在该区间主动跳转到后续高潮并持续完播，则下跌源于非线性观看习惯而非内容缺陷，不宜直接删剪。",
+        "若同一镜头跨多个粗糙掉点区间重复出现，需按区间并集口径复核而非累加跌幅。"
+      ],
+      "profile_write_allowed": false,
+      "global_prompt_write_allowed": false,
+      "recorded_at": "2026-12-20T00:00:00Z"
+    }
+  },
+  "ingest_repeat_status": "deduplicated",
+  "mutated_same_finding_id_status": "deduplicated",
+  "active_proposals_after_duplicate": 1,
+  "pending_feedback_status": "ignored_unapproved",
+  "immature_window_result": {
+    "status": "unknown",
+    "code": "WINDOW_IMMATURE"
+  },
+  "zero_denominator_result": {
+    "status": "unknown",
+    "code": "ZERO_DENOMINATOR"
+  },
+  "timeline_digest_mismatch_result": {
+    "status": "error",
+    "code": "TIMELINE_DIGEST_MISMATCH"
+  },
+  "release_revision_mismatch_result": {
+    "status": "error",
+    "code": "RELEASE_REVISION_MISMATCH"
+  },
+  "draft_native_interval_overlap": {
+    "status": "mapped",
+    "published_revision": 7,
+    "release_revision": 7,
+    "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+    "overlaps": [
+      {
+        "shot_id": "H1",
+        "beat_ids": [
+          "B1"
+        ],
+        "sentence_ids": [
+          "S1"
+        ],
+        "claim_refs": [
+          {
+            "claim_id": "C1",
+            "version": 1
+          }
+        ],
+        "overlap_ms": 500,
+        "interval_coverage_ratio": 0.5,
+        "shot_coverage_ratio": 0.5
+      },
+      {
+        "shot_id": "H2",
+        "beat_ids": [
+          "B2"
+        ],
+        "sentence_ids": [
+          "S2"
+        ],
+        "claim_refs": [
+          {
+            "claim_id": "C2",
+            "version": 1
+          }
+        ],
+        "overlap_ms": 500,
+        "interval_coverage_ratio": 0.5,
+        "shot_coverage_ratio": 0.5
+      }
+    ]
+  },
+  "retraction_result": {
+    "status": "retracted",
+    "active_proposals_after": 0,
+    "retracted_proposals_total": 1,
+    "retracted_statuses": [
+      "retracted"
+    ]
+  }
+}

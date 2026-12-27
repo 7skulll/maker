@@ -26,7 +26,9 @@ def compute_bundle_digest(bundle_dir: Path) -> str:
     """Compute a deterministic SHA-256 over all portable bundle files."""
     h = hashlib.sha256()
     skip_dirs = {"_layer1_stills", "output", "_work", "__pycache__", ".git"}
-    for fp in sorted(bundle_dir.rglob("*")):
+    # WindowsPath sorts case-insensitively. Use the same byte order for v2 on both hosts.
+    order = (lambda f: f.relative_to(bundle_dir).as_posix()) if (bundle_dir / ".gitattributes").is_file() else None
+    for fp in sorted(bundle_dir.rglob("*"), key=order):
         if not fp.is_file():
             continue
         rel = fp.relative_to(bundle_dir)
@@ -97,6 +99,8 @@ def push_bundle_to_git(
     if missing:
         raise FileNotFoundError(f"Bundle missing referenced files: {missing}")
 
+    if manifest.schema_version == 2 and render_mode == "final" and manifest.render_mode != "final":
+        raise ValueError("Compile an approved final edit first")
     if render_mode:
         manifest = manifest.model_copy(update={"render_mode": render_mode})
 
@@ -116,6 +120,10 @@ def push_bundle_to_git(
         rel = fp.relative_to(bundle_dir)
         if any(part in skip_dirs or part.startswith(".") for part in rel.parts):
             continue
+        if rel.parts[0] == "media" or fp.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".avi", ".wav"}:
+            continue
+        if not fp.resolve().is_relative_to(bundle_dir.resolve()):
+            raise ValueError(f"Outside bundle: {rel}")
         target = dest_job_dir / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(fp, target)
@@ -124,6 +132,8 @@ def push_bundle_to_git(
     (dest_job_dir / "render_manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
     write_handoff_readme(dest_job_dir, manifest)
 
+    if manifest.schema_version == 2:
+        (dest_job_dir / ".gitattributes").write_text("* -text\n", encoding="utf-8")
     digest = compute_bundle_digest(dest_job_dir)
     trigger = {
         "job_slug": manifest.job_slug,
@@ -162,7 +172,7 @@ def pull_result_from_git(job_slug: str, repo_dir: Path, *, pull_remote: bool = T
         return {"ready": False, "job_slug": job_slug, "results_dir": str(res_dir)}
     state = json.loads(state_file.read_text(encoding="utf-8"))
     return {
-        "ready": True,
+        "ready": state.get("status") == "succeeded",
         "job_slug": job_slug,
         "results_dir": str(res_dir),
         "state": state,

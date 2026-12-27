@@ -1,0 +1,42 @@
+{
+  "project_id": "prj_ai_compute_funding_001",
+  "script_revision": 4,
+  "input_sha256": "a5266f95a4117b88cc9cac7090d78ceb3373b33df02d804dab5baefd1431743d",
+  "script_confirmation": "user_confirmed_in_maker",
+  "audio_locked": true,
+  "storyboard_revision": 1,
+  "shot_review": "pending_user",
+  "frames": 2250,
+  "fps": 30,
+  "cues": 35,
+  "shots": 12,
+  "errors": [],
+  "findings": [
+    "gap-1",
+    "gap-2",
+    "cut-120",
+    "cut-382",
+    "cut-796",
+    "cut-1097",
+    "cut-1249",
+    "cut-1739",
+    "cut-1945",
+    "pending-media"
+  ],
+  "files": {
+    "index.html": "b450f1bd60af086f10a762a3ea380f293d02774fd1aaf0dbe5c80d92899768de",
+    "authorization.json": "ed05901654f4026c9384929abb44fd152004c22715bd7785a3ffe62d4791a794",
+    "verification.json": "990a475da3ee67ba2789fe1c53a0af7721a9921356ed018ddf5dae9445a1e977",
+    "audio/cues.json": "dcf7a29f8dc8f0b3c908059ad1e5f096943c0753cd7b244db1ef8b07c76251c0",
+    "audio/dialogue.srt": "fd6da2ac80db7170403fa7ec0a4687e3816f9a5b3c41cfbfe7e4f3037bbf8d0b",
+    "audio/levels.json": "0980b61457729edb6887425b7331eaf85d83e084a6c864fc0891564eb47d5dd1",
+    "audio/master.wav": "cda3c6922753770b8651784a34c90171765da315543361afe5c9c0ed9b1731a2",
+    "verified/prj_ai_compute_funding_001/director/art_direction.md": "fa8f71e56086959c542187e94fc890d1fb0771f80668a8e2cde968f6377b42fc",
+    "verified/prj_ai_compute_funding_001/director/narrative.json": "83432dd409d45978c411a56eb258cd39b867dd9c74be0cf76f48c4a2b925c8b9",
+    "verified/prj_ai_compute_funding_001/director/request.json": "7f308b7095b2d57c4de84306d58d00b4012d074f414f50d3c4144849e6a44402",
+    "verified/prj_ai_compute_funding_001/director/response.json": "faeaef3d783f7a55b6f58b7b78225d73d792738825b7ab050ca31c9721dbb1d4",
+    "verified/prj_ai_compute_funding_001/director/review.html": "d0c0d3a3345e5cedef2aed2d1e407f3c588469d7bd76b82b072ab7564eec4169",
+    "verified/prj_ai_compute_funding_001/director/review.json": "63aa58bd537ad8a34eedd11ddec09bdc58c66362ea7597a56a2b66e9ad8fe25e",
+    "verified/prj_ai_compute_funding_001/director/storyboard.json": "3d60d3122eec8fd6ffeccd2f5e17ea12e5bd5fed75e2002d06c1e4ddd55a3aa2"
+  }
+}

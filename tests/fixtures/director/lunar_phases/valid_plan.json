@@ -1,0 +1,279 @@
+{
+  "schema_version": 1,
+  "plan_id": "plan_lunar_phases_v1",
+  "project_slug": "lunar_phases_demo",
+  "input_hash": "lunar_phases_fixture_hash_v1",
+  "style_version": "cinematic_science/v1",
+  "fps": 30,
+  "revision": 1,
+  "timing_mode": "audio_locked",
+  "total_frames": 450,
+  "audio_timeline": {
+    "audio_path": "audio/lunar_phases_vo.m4a",
+    "audio_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "duration_ms": 15000,
+    "total_frames": 450,
+    "cues": [
+      {
+        "cue_id": "cue_001",
+        "start_ms": 0,
+        "end_ms": 4000,
+        "start_frame": 0,
+        "end_frame": 120,
+        "text": "很多人以为月牙是地球挡住了阳光，其实那是月食。",
+        "is_estimated": false
+      },
+      {
+        "cue_id": "cue_002",
+        "start_ms": 4000,
+        "end_ms": 7500,
+        "start_frame": 120,
+        "end_frame": 225,
+        "text": "太阳永远照亮月球的一半。",
+        "is_estimated": false
+      },
+      {
+        "cue_id": "cue_003",
+        "start_ms": 7500,
+        "end_ms": 11000,
+        "start_frame": 225,
+        "end_frame": 330,
+        "text": "真正决定月相的，是你在地球上看它的角度。",
+        "is_estimated": false
+      },
+      {
+        "cue_id": "cue_004",
+        "start_ms": 11000,
+        "end_ms": 15000,
+        "start_frame": 330,
+        "end_frame": 450,
+        "text": "月球绕地球转一圈，我们看到的亮面比例就在新月、上弦月和满月之间连续变化。",
+        "is_estimated": false
+      }
+    ]
+  },
+  "budget": {
+    "generation_budget_usd": 0.0,
+    "allow_diffusion": false,
+    "estimated_spend_usd": 0.0
+  },
+  "sequences": [
+    {
+      "sequence_id": "seq_01_misconception",
+      "title": "纠偏：月牙不是地球影子",
+      "start_frame": 0,
+      "end_frame": 120,
+      "cognitive_role": "question",
+      "known_info": "观众直觉认为月牙是地球遮挡阳光造成的",
+      "new_discovery": "地球遮挡阳光是月食，而非日常月相",
+      "claim_to_prove": "月相与月食的几何成因不同",
+      "emotion_curve": "curious_correction",
+      "locked": false,
+      "shots": [
+        {
+          "shot_id": "shot_001",
+          "start_frame": 0,
+          "end_frame": 120,
+          "cue_ids": ["cue_001"],
+          "asset_id": "asset_moon_diagram_svg",
+          "task_id": null,
+          "continuity_group": "orbital_top_view",
+          "review_status": "pending",
+          "review_findings": [],
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "日地月俯视几何模型对比月食本影与日常轨道倾角",
+          "shot_scale": "wide",
+          "camera_angle": "top_down",
+          "light_direction": "left_parallel_sunlight",
+          "cut_motivation": "建立常见误区后切入月球固定受光半球的特写",
+          "narration_delta": "指出日常月牙并非地球投影",
+          "visual_delta": "标出地球本影锥与月球常见轨道位置的错位",
+          "locked": false,
+          "lock_reason": null,
+          "beats": [
+            {
+              "beat_id": "beat_001_a",
+              "start_frame": 0,
+              "end_frame": 70,
+              "action": "展示错误直觉中的地球阴影覆盖月球",
+              "focus_target": "earth_shadow_cone",
+              "state_change": "shadow_overlay_on"
+            },
+            {
+              "beat_id": "beat_001_b",
+              "start_frame": 70,
+              "end_frame": 120,
+              "action": "标红提示此为月食特例并淡出误区标签",
+              "focus_target": "eclipse_label",
+              "state_change": "eclipse_distinguished"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence_id": "seq_02_geometry",
+      "title": "核心几何：半明半暗与地球视角",
+      "start_frame": 120,
+      "end_frame": 450,
+      "cognitive_role": "deduction",
+      "known_info": "月相不是地球影子",
+      "new_discovery": "太阳始终照亮一半月球，观察角度决定可见亮面比例",
+      "claim_to_prove": "公转角度连续变化产生新月、上弦月与满月",
+      "emotion_curve": "clarity_reveal",
+      "locked": false,
+      "shots": [
+        {
+          "shot_id": "shot_002",
+          "start_frame": 120,
+          "end_frame": 180,
+          "cue_ids": ["cue_002"],
+          "asset_id": "asset_moon_diagram_svg",
+          "task_id": null,
+          "continuity_group": "orbital_top_view",
+          "review_status": "approved",
+          "review_findings": [],
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "固定左侧平行光下的月球明暗分界线",
+          "shot_scale": "medium_close",
+          "camera_angle": "top_down",
+          "light_direction": "left_parallel_sunlight",
+          "cut_motivation": "在旁白中途切入地球观察者视线箭头，直接建立视角因果",
+          "narration_delta": "强调太阳永远照亮月球一半",
+          "visual_delta": "锁定晨昏线垂直于太阳光线方向",
+          "locked": true,
+          "lock_reason": "核心几何基准镜，人工锁定时长与构图",
+          "beats": [
+            {
+              "beat_id": "beat_002_a",
+              "start_frame": 120,
+              "end_frame": 180,
+              "action": "平行太阳光线锁定月球左半明暗界线",
+              "focus_target": "terminator_line",
+              "state_change": "half_lit_locked"
+            }
+          ]
+        },
+        {
+          "shot_id": "shot_003",
+          "start_frame": 180,
+          "end_frame": 330,
+          "cue_ids": ["cue_002", "cue_003"],
+          "asset_id": "asset_moon_diagram_svg",
+          "task_id": null,
+          "continuity_group": "earth_observer_pov",
+          "review_status": "pending",
+          "review_findings": [],
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "地球观察者视线向量与分屏视角预览",
+          "shot_scale": "medium",
+          "camera_angle": "split_top_and_pov",
+          "light_direction": "left_parallel_sunlight",
+          "cut_motivation": "进入完整公转连续演示",
+          "narration_delta": "引入地球观察角度变量",
+          "visual_delta": "右侧出现同步地球视角小窗",
+          "locked": false,
+          "lock_reason": null,
+          "beats": [
+            {
+              "beat_id": "beat_003_a",
+              "start_frame": 180,
+              "end_frame": 250,
+              "action": "引出从地球指向月球的视线锥",
+              "focus_target": "observer_line_of_sight",
+              "state_change": "pov_cone_visible"
+            },
+            {
+              "beat_id": "beat_003_b",
+              "start_frame": 250,
+              "end_frame": 330,
+              "action": "同步显示上弦月切面视角",
+              "focus_target": "first_quarter_inset",
+              "state_change": "inset_synced"
+            }
+          ]
+        },
+        {
+          "shot_id": "shot_004",
+          "start_frame": 330,
+          "end_frame": 450,
+          "cue_ids": ["cue_004"],
+          "asset_id": "asset_moon_diagram_svg",
+          "task_id": null,
+          "continuity_group": "earth_observer_pov",
+          "review_status": "pending",
+          "review_findings": [],
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "月球完整公转周期与连续月相演变",
+          "shot_scale": "wide",
+          "camera_angle": "split_top_and_pov",
+          "light_direction": "left_parallel_sunlight",
+          "cut_motivation": "全片收束，留白 0.5 秒让观众消化",
+          "narration_delta": "串联新月、上弦月、满月的连续变化",
+          "visual_delta": "月球沿轨道连续旋转 360 度，亮面比例平滑过渡",
+          "locked": false,
+          "lock_reason": null,
+          "beats": [
+            {
+              "beat_id": "beat_004_a",
+              "start_frame": 330,
+              "end_frame": 435,
+              "action": "月球匀速公转并依次高亮新月、上弦月、满月节点",
+              "focus_target": "orbit_cycle",
+              "state_change": "phase_cycle_complete"
+            },
+            {
+              "beat_id": "beat_004_b",
+              "start_frame": 435,
+              "end_frame": 450,
+              "action": "静止留白保持满月定格",
+              "focus_target": "full_moon_hold",
+              "state_change": "hold_pause"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "overlay_id": "ov_sunlight_dir",
+      "kind": "label",
+      "start_frame": 110,
+      "end_frame": 450,
+      "layer": 1,
+      "content": "平行太阳光 →"
+    },
+    {
+      "overlay_id": "ov_phase_callout",
+      "kind": "callout",
+      "start_frame": 225,
+      "end_frame": 420,
+      "layer": 2,
+      "content": "地球视角亮面比例"
+    }
+  ],
+  "sound_events": [
+    {
+      "sound_id": "snd_ambience_space",
+      "kind": "ambience",
+      "start_frame": 0,
+      "end_frame": 450,
+      "description": "极低电平深空底噪铺底",
+      "gain_db": -28.0
+    },
+    {
+      "sound_id": "snd_sync_orbit_tick",
+      "kind": "sfx_sync",
+      "start_frame": 330,
+      "end_frame": 435,
+      "description": "新月/上弦/满月节点轻机械刻度声",
+      "gain_db": -12.0
+    }
+  ],
+  "review_findings": []
+}

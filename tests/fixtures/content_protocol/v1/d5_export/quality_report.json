@@ -1,0 +1,125 @@
+{
+  "pipeline": "pipeline:short_video",
+  "cp_status": "draft",
+  "quality_report": {
+    "schema_valid": true,
+    "rules_passed": true,
+    "consistency_score": 1.0,
+    "warnings": [],
+    "errors": [],
+    "retries_used": 0
+  },
+  "fact_report": {
+    "passed": true,
+    "fact_coverage_rate": 1.0,
+    "fact_coverage_status": "full",
+    "sentence_statuses": [
+      {
+        "sentence_id": "S1",
+        "kind": "transition",
+        "fact_required": false,
+        "status": "not_applicable",
+        "defect_codes": [],
+        "warnings": []
+      },
+      {
+        "sentence_id": "S2",
+        "kind": "fact",
+        "fact_required": true,
+        "status": "verified",
+        "defect_codes": [],
+        "warnings": []
+      },
+      {
+        "sentence_id": "S3",
+        "kind": "fact",
+        "fact_required": true,
+        "status": "verified",
+        "defect_codes": [],
+        "warnings": []
+      },
+      {
+        "sentence_id": "S4",
+        "kind": "analogy",
+        "fact_required": false,
+        "status": "not_applicable",
+        "defect_codes": [],
+        "warnings": []
+      },
+      {
+        "sentence_id": "S5",
+        "kind": "inference",
+        "fact_required": false,
+        "status": "ok",
+        "defect_codes": [],
+        "warnings": []
+      }
+    ],
+    "conflicts": [],
+    "defects": [],
+    "evidence_gaps": []
+  },
+  "critic_report": {
+    "anonymous_labels": [
+      "Candidate_A",
+      "Candidate_B"
+    ],
+    "winner_label": "Candidate_A",
+    "winner_candidate_id": "edited_r0",
+    "scores_by_label": {
+      "Candidate_A": 97.36,
+      "Candidate_B": 96.16
+    },
+    "problem_sentences": [],
+    "reverify_conditions": [
+      "任何涉及事实句文本或主张版本变更的修改须重新通过 fact_checker",
+      "若新增候选版本或调整评分 rubric 版本须重新执行匿名盲审与顺序互换复核"
+    ],
+    "order_swap_checked": true,
+    "order_swap_disagreement": false,
+    "disagreement_notes": "",
+    "passed": true
+  },
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "cost_usd": 0.0,
+    "latency_ms": 126,
+    "cache_hit": false,
+    "model": "mock"
+  },
+  "budget_summary": {
+    "project_id": "fixture_signal",
+    "budget_scope": "default",
+    "limit_usd": 5.0,
+    "estimated_total_usd": 0.0,
+    "spent_usd": 0.0,
+    "pending_usd": 0.0,
+    "committed_usd": 0.0,
+    "remaining_usd": 5.0,
+    "reconciled_calls": 12,
+    "failed_or_released_calls": 0,
+    "unknown_outcome_calls": 0,
+    "pending_calls": 0,
+    "total_input_tokens": 0,
+    "total_output_tokens": 0
+  },
+  "compat_gaps": [
+    {
+      "code": "AUDIO_NOT_LOCKED",
+      "object_id": "maker_plan.json",
+      "owner": "maker",
+      "blocking": true,
+      "reason": "Voiceover track is not yet generated/locked; clip timings are omitted rather than fabricated."
+    },
+    {
+      "code": "MEDIA_ASSETS_UNBOUND",
+      "object_id": "maker_plan.json",
+      "owner": "maker",
+      "blocking": false,
+      "reason": "No verified media asset SHA-256 bindings yet; Maker director will bind visual assets."
+    }
+  ],
+  "decision_ids": []
+}

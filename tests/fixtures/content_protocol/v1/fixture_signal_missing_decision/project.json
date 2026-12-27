@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "revision": 1,
+  "parent_sha256": null,
+  "profile_id": "knowledge_video",
+  "stage": "research",
+  "status": "ready",
+  "artifacts": [
+    {
+      "id": "research_1",
+      "kind": "research",
+      "path": "research.json",
+      "sha256": "ca903058f150f51b95b9865c48106e209af2b4d26557cc9edf7b416b331ef070",
+      "depends_on": []
+    },
+    {
+      "id": "draft_payload_video_1",
+      "kind": "draft_payload",
+      "path": "draft_payload_video.json",
+      "sha256": "3c66e9c29d3183da3fe6e24149dc5af20474c1314cbbd4bc18fe234c7ee57029",
+      "depends_on": [
+        "research_1"
+      ]
+    }
+  ],
+  "decisions": [
+    "decision_script_missing_1"
+  ],
+  "gaps": []
+}

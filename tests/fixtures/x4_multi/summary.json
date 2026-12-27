@@ -1,0 +1,929 @@
+{
+  "fixture_only": true,
+  "production_status": "unconfirmed",
+  "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+  "final_revision": 3,
+  "project_sha256": "f9fdd64ef48a745da800cad99753d271eaf1605a87746ac396ee1ad89cce3297",
+  "orders": [
+    {
+      "stored_mapping_releases": [
+        7,
+        8
+      ],
+      "first": 7,
+      "second": 8,
+      "mapping_releases": [
+        7,
+        8,
+        7,
+        8
+      ],
+      "deduplicated": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "mapping_ids": [
+        "map_7a890d7c828a",
+        "map_a8faabff9433",
+        "map_7a890d7c828a",
+        "map_a8faabff9433"
+      ],
+      "registrations": [
+        7,
+        8
+      ],
+      "attributions": [
+        7,
+        8
+      ],
+      "evidence_releases": [
+        7,
+        8
+      ],
+      "scope_releases": [
+        7,
+        8
+      ],
+      "second_pending_ref": 8,
+      "repeats_same_publication": true,
+      "history_isolation": {
+        "revision_transitions": [
+          [
+            7,
+            8
+          ]
+        ],
+        "revision_history_recorded": true,
+        "late_feedback_production_ref_release": 7,
+        "late_feedback_scope_release": 7,
+        "after_replace_window_mature": false,
+        "reused_rev7_snapshots": false,
+        "after_replace_shots": [
+          "H2"
+        ],
+        "retention_history_leaked": false,
+        "after_replace_attr_release": 8
+      },
+      "same_post": {
+        "same_id": true,
+        "before": 7,
+        "after": 8,
+        "old_response": 7,
+        "after_keyed_replay": 8,
+        "other_post": 8,
+        "key_conflict": 409,
+        "after_metadata_only_update": 8,
+        "after_mapping_only_update": 8,
+        "new_key_status": 409,
+        "after_new_key_replay": 8,
+        "unkeyed_status": 409,
+        "after_unkeyed_replay": 8
+      },
+      "second_binding": "matched",
+      "second_feedback_evidence_guard": "passed",
+      "blockers": [],
+      "receipt_sha256": {
+        "multi_receipt.json": "da9a3b31f2b862ff71f89bf07f82e0d97ee8e28a2fa874e302c6403058bbd885",
+        "second.json": "16d988412f4b175642310f3cb2a2dbde980d0a4bbc552071aeb1dc68b3671361",
+        "registration.json": "43d69b0f06d3cc5aec85595c2443fdcde9eeddfa59fa8cd0c90b3c82649f06ac",
+        "publication.json": "d8ee9046eb20b5bb532a1ff95361cb8a72a0e04f9d91e7d636015fcbb282a680",
+        "mapping_receipt.json": "d30f4b62ccb5af0c2081c2c13826c2c0cce61415111fb7fe963cc66ad18cc7fb",
+        "attribution.json": "97122737e85263b291f8d13f04f9d87492334cf281c207960a8e3a10e0760d39"
+      },
+      "cached_response_guard": "RELEASE_REVISION_MISMATCH",
+      "rollback_history_guard": "RELEASE_SUPERSEDED",
+      "topic_plans": [
+        "deliver",
+        "deliver",
+        "duplicate",
+        "retract",
+        "stale"
+      ],
+      "narrative_plans": [
+        "deliver",
+        "deliver",
+        "duplicate",
+        "retract",
+        "stale"
+      ],
+      "draft": {
+        "raw": [
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f14639f346b0",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f14639f346b0",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "deduplicated",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f14639f346b0",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          }
+        ],
+        "guarded": [
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f14639f346b0",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f14639f346b0",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_1d4efbc6c033",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          }
+        ],
+        "edge_checks": {
+          "binding_changed_code": "FEEDBACK_BINDING_CHANGED",
+          "reapprove_retracted_status": "retracted",
+          "active_after_reapprove": 0,
+          "non_draft_target_status": "ignored_non_draft_target",
+          "non_draft_target_code": "NON_DRAFT_FEEDBACK_TARGET"
+        }
+      },
+      "recon": {
+        "raw": [
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              7
+            ],
+            "observation_rows": 1
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_caf7eea6af07",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": true,
+            "obs_duplicate": true,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "approval": "rejected",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": true,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "rejected",
+            "stale_ignored": true,
+            "duplicate": true,
+            "obs_duplicate": true,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          }
+        ],
+        "guarded": [
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              7
+            ],
+            "observation_rows": 1
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_caf7eea6af07",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "approval": "rejected",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": true,
+            "feedback_id": "fb_48f6bb18a8c1",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          }
+        ],
+        "edge_checks": {
+          "same_post_two_releases_obs_rows": 2,
+          "distinct_obs_ids": true,
+          "narrative_is_topic": false,
+          "narrative_eligible": false
+        }
+      },
+      "deliveries": [
+        {
+          "delivery_id": "cd5683d54aab60f6ea797c79d091e848446aedfa1107abd9b168c1e7d294766c",
+          "target": "R6",
+          "release_revision": 7,
+          "feedback_id": "fb_48f6bb18a8c1",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "519a78ad2df7ec0dc19ba6deee25467a1af64d00bf7f1b359b08e07e9554bc78"
+        },
+        {
+          "delivery_id": "87913952665da1caadb139a749882f2c54d10aa5d3eafdcf19673a32688b5719",
+          "target": "R6",
+          "release_revision": 8,
+          "feedback_id": "fb_caf7eea6af07",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "10bacb64347f25e23a0fb463e937ed8e6e0e49162e5f4fc81686233a079069db"
+        },
+        {
+          "delivery_id": "0608a995d9fdd61923186fa95694217147a71f73c9874ceb54b49632f156753f",
+          "target": "R6",
+          "release_revision": 7,
+          "feedback_id": "fb_48f6bb18a8c1",
+          "decision_seq": 3,
+          "state": "recorded",
+          "receipt_digest": "50682f6f3142be4df0fc8c6945352a02238b9548eba0194bb01bde55759e8e86"
+        },
+        {
+          "delivery_id": "a58b610c4805cf95b8c46110c3387bd6b44dd96b2908bad73e068db2b9562951",
+          "target": "D7",
+          "release_revision": 7,
+          "feedback_id": "fb_f14639f346b0",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "99aa73c0afbf95240b49e28f2b2de1ccf951d07f295e82a0ec51e6844e94f973"
+        },
+        {
+          "delivery_id": "03834f0ed366bd7dcc39a23aa7f9b6ef6f388a66a932db2c5b1caba82a7d2db0",
+          "target": "D7",
+          "release_revision": 8,
+          "feedback_id": "fb_1d4efbc6c033",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "f7f21cf0f7a23eb6c4525e90570cee591672b4006ae1db5c2af4326f4b447bd2"
+        },
+        {
+          "delivery_id": "2ed4eb26699570ca5402836419054f33a17967f72886b46877b1d769b6d7d609",
+          "target": "D7",
+          "release_revision": 7,
+          "feedback_id": "fb_f14639f346b0",
+          "decision_seq": 3,
+          "state": "recorded",
+          "receipt_digest": "f5093abb6afb669416cdc3f4b29302f6c8ec545675649a56db29c256e77cc809"
+        }
+      ]
+    },
+    {
+      "stored_mapping_releases": [
+        7,
+        8
+      ],
+      "first": 8,
+      "second": 7,
+      "mapping_releases": [
+        8,
+        7,
+        8,
+        7
+      ],
+      "deduplicated": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "mapping_ids": [
+        "map_a8faabff9433",
+        "map_7a890d7c828a",
+        "map_a8faabff9433",
+        "map_7a890d7c828a"
+      ],
+      "registrations": [
+        8,
+        7
+      ],
+      "attributions": [
+        8,
+        7
+      ],
+      "evidence_releases": [
+        8,
+        7
+      ],
+      "scope_releases": [
+        8,
+        7
+      ],
+      "second_pending_ref": 7,
+      "repeats_same_publication": true,
+      "second_binding": "matched",
+      "second_feedback_evidence_guard": "passed",
+      "blockers": [],
+      "receipt_sha256": {
+        "multi_receipt.json": "a075d389dd4a4942b220ce942578f2a0c752e494af3bbe1f2454f45a76d81074",
+        "second.json": "dd92ac6d2459898c5240eef3739ccd4e6779a791313083f9c3acd4a0509a7cbd",
+        "registration.json": "2654161746ac86684c3e055286f4804ecef26ac62d8899be33a917c01ccc9514",
+        "publication.json": "8afae489b99d75410b5f91ca7427561ae9f8309edb5bff7b14cafd0347af9289",
+        "mapping_receipt.json": "c833453a5734105b0ac3e581c74a73f8712ffa43c6b00ba8419c2b99923a60f9",
+        "attribution.json": "f4458235da0ebafc1a0ee4d37219386f64eff7be1ff3b92e696345e54740ed54"
+      },
+      "topic_plans": [
+        "deliver",
+        "deliver",
+        "duplicate",
+        "retract",
+        "stale"
+      ],
+      "narrative_plans": [
+        "deliver",
+        "deliver",
+        "duplicate",
+        "retract",
+        "stale"
+      ],
+      "draft": {
+        "raw": [
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f949a4b8fb4f",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f949a4b8fb4f",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "deduplicated",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f949a4b8fb4f",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          }
+        ],
+        "guarded": [
+          {
+            "release": 7,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f949a4b8fb4f",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "status": "ingested",
+            "active": [
+              7,
+              8
+            ],
+            "proposals": [
+              {
+                "release": 7,
+                "feedback_id": "fb_f949a4b8fb4f",
+                "attribution_release": 7,
+                "shots": [
+                  "H1",
+                  "H2"
+                ]
+              },
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "status": "retracted",
+            "active": [
+              8
+            ],
+            "proposals": [
+              {
+                "release": 8,
+                "feedback_id": "fb_848e15b33e59",
+                "attribution_release": 8,
+                "shots": [
+                  "H2"
+                ]
+              }
+            ]
+          }
+        ],
+        "edge_checks": {
+          "binding_changed_code": "FEEDBACK_BINDING_CHANGED",
+          "reapprove_retracted_status": "retracted",
+          "active_after_reapprove": 0,
+          "non_draft_target_status": "ignored_non_draft_target",
+          "non_draft_target_code": "NON_DRAFT_FEEDBACK_TARGET"
+        }
+      },
+      "recon": {
+        "raw": [
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              7
+            ],
+            "observation_rows": 1
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_8a859b08f5f4",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": true,
+            "obs_duplicate": true,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "approval": "rejected",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": true,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "rejected",
+            "stale_ignored": true,
+            "duplicate": true,
+            "obs_duplicate": true,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          }
+        ],
+        "guarded": [
+          {
+            "release": 7,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              7
+            ],
+            "observation_rows": 1
+          },
+          {
+            "release": 8,
+            "action": "approved",
+            "approval": "exported",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": false,
+            "feedback_id": "fb_8a859b08f5f4",
+            "active": [
+              7,
+              8
+            ],
+            "observation_rows": 2
+          },
+          {
+            "release": 7,
+            "action": "retracted",
+            "approval": "rejected",
+            "stale_ignored": false,
+            "duplicate": false,
+            "obs_duplicate": true,
+            "feedback_id": "fb_57e9ea5a9ebf",
+            "active": [
+              8
+            ],
+            "observation_rows": 2
+          }
+        ],
+        "edge_checks": {
+          "same_post_two_releases_obs_rows": 2,
+          "distinct_obs_ids": true,
+          "narrative_is_topic": false,
+          "narrative_eligible": false
+        }
+      },
+      "deliveries": [
+        {
+          "delivery_id": "c992a64140e6ad168b78da99bbc9fc67b3c7cf6b40bf96e04f73e32afe22b2b3",
+          "target": "R6",
+          "release_revision": 7,
+          "feedback_id": "fb_57e9ea5a9ebf",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "c0920614d40553b715628f6b94175d5f59db3aad20d7409b85e637a89e1b742c"
+        },
+        {
+          "delivery_id": "a8dc5266ee578e9a71c9da9835c83eac392a5d7c251cdbd8cfd78e29a2840773",
+          "target": "R6",
+          "release_revision": 8,
+          "feedback_id": "fb_8a859b08f5f4",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "41ccd5a0de7c27f3d30966a0fabd5fa8b737176e15924b50340d30aaa5ab28b5"
+        },
+        {
+          "delivery_id": "cd058b5ec1fbea37e0dd9772c293cca4f603e4f626c8fcac588ad70a4369676a",
+          "target": "R6",
+          "release_revision": 7,
+          "feedback_id": "fb_57e9ea5a9ebf",
+          "decision_seq": 3,
+          "state": "recorded",
+          "receipt_digest": "67725aec5daf097e173e794cf5c0ff0fd9c275f0c41f9dae6673911caf13ea0c"
+        },
+        {
+          "delivery_id": "e6e1bad8160a893fb6e6e695ef2a581b98849c27aac2a4a700c90b490f0071c3",
+          "target": "D7",
+          "release_revision": 7,
+          "feedback_id": "fb_f949a4b8fb4f",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "f58a2c59b5bd648405d8b2bd66300c87cf525133e7702271b27d93d23ce67613"
+        },
+        {
+          "delivery_id": "270ea0f18cc0f75f3170104ccf60ce2e40ec11501b7d5aa39340df69c786f67c",
+          "target": "D7",
+          "release_revision": 8,
+          "feedback_id": "fb_848e15b33e59",
+          "decision_seq": 2,
+          "state": "recorded",
+          "receipt_digest": "81fca6a58dba575636071b4f7b6a8b51206aaf1a2dc7d848abe3f2dd656c971a"
+        },
+        {
+          "delivery_id": "653a3aa593c0571231cf35efcfec2d6f05fb7bff41d7f5db50e0aab058b0b030",
+          "target": "D7",
+          "release_revision": 7,
+          "feedback_id": "fb_f949a4b8fb4f",
+          "decision_seq": 3,
+          "state": "recorded",
+          "receipt_digest": "daa58bb56217046abb6bbd137081bc4ebfdfcea99c10bbcbdf7d361c633d8fac"
+        }
+      ]
+    }
+  ],
+  "source_sha256": {
+    "reviewer/docs/reviewer_architecture_upgrade.md": "30c378bd4ebd7f078236559019888f7aa5b6234aca19d97175141e623be217f7",
+    "reviewer/docs/cross_system_verification.md": "2d5d4fcb2d645325f251e908608212b6da0b8e006639c2a9c7d2810af30e131e",
+    "reviewer/api/app.py": "c938ad07707cce13f26fbaf1ae81eb5956dbf1ffbc87889baad46e86e598b4b4",
+    "reviewer/storage/db.py": "cee3a7b9ee113c003f2880b86dca6d25482b38f3a903f2620385460685377bbb",
+    "reviewer/mappings/service.py": "0d4843751fbe0d32a2fca58097aa62b96aa7c3de18131527995f69c2e132934f",
+    "reviewer/ingest/service.py": "57e0f896deec59c739a8c72ad78b88e64d2a13797240161b90ae1b255c1bd889",
+    "reviewer/metrics/attribution.py": "8b01aa98c082d414ababea4af4e95ec94b49726f6a81a3c849670dfb1e955824",
+    "reviewer/reviews/engine.py": "2cba8405415f8f0de2a04ed87e5143a1e0215e0b78b28c042c1c50aa186a09a1",
+    "reviewer/feedback/service.py": "3ff4211a3c9847e28dfb6c988c07cf330ef79ffcbd5d2c81617dbd9c9a048d1b",
+    "draft/src/planner/store/video_feedback.py": "beff2bb359cdffa0b57780992113dfae96fa2efadad57f47a8b53515fd344bd6",
+    "recon1/workbench/analytics/feedback.py": "7eb066ff5cd66464ba2c5a5de6b574103993b1fed00e6e2c2f563d76f03682ac",
+    "maker/maker/integration/x4.py": "5bb86a8a78c45e51f0886f4c995bb7bb1de92942e5b29d5f7650a9195c973338",
+    "maker/maker/integration/delivery.py": "dafb04481db1dbee0f3a6a1f3803369a08eed5f471dd1c842b1919538660a9a3",
+    "maker/scripts/x4_reviewer_fixture.py": "fd1381503df3a9a7a1c15785166fa0e60415bceab79caf4810803d561db703eb",
+    "maker/scripts/probe_x4_multi.py": "50d5b783aa6dd9150e903b5a5b00e2898956fa70748d4bff63b00538bb0dbaf3",
+    "maker/scripts/x4_consumer_isolation.py": "b16e4c15ef5f4aafbfb0712655587e94f379a4329d9493b6de1facb5629d6e18"
+  },
+  "consumer_source": "same Reviewer database per order"
+}

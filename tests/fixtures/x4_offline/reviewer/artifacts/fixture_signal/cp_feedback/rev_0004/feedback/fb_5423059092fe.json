@@ -1,0 +1,121 @@
+{
+  "account_id": "knowledge_video",
+  "approval_status": "rejected",
+  "approved_at": "2026-12-26T14:41:42Z",
+  "approved_by": "fixture_x4_only",
+  "confounders": [
+    "seasonality",
+    "platform_distribution_variance",
+    "topic_supply_bias"
+  ],
+  "counterexamples": [
+    "若下一轮对照实验中 `topic_domain=tech` 在等量曝光下不再提升 impressions_engagement_rate_pct，则本期 Lift 可能来自选题热度而非维度本身。"
+  ],
+  "created_at": "2026-12-26T14:41:41Z",
+  "decision_at": "2026-12-26T14:41:42Z",
+  "decision_seq": 3,
+  "denominator_value": 22000,
+  "draft_artifact_id": null,
+  "evidence_ids": [
+    "ev_002",
+    "ev_001"
+  ],
+  "exported_at": "2026-12-26T14:41:41Z",
+  "feedback_id": "fb_5423059092fe",
+  "feedback_type": "topic_feedback",
+  "finding_id": "fnd_01_9a0338e5",
+  "handoff_id": "ho_473059aa718c",
+  "mature_observations": 11,
+  "maturity_status": "mature",
+  "metrics": {
+    "impressions": 22000
+  },
+  "observation_window": "D1",
+  "observed_at": "2026-12-20T00:00:00Z",
+  "platform": "bilibili",
+  "platform_post_id": "fixture_x4_post",
+  "previous_approval_status": "exported",
+  "primary_metric": "impressions_engagement_rate_pct",
+  "production_ref": {
+    "handoff_id": "ho_473059aa718c",
+    "mapping_id": "map_84d46039ffde",
+    "platform": "bilibili",
+    "platform_post_id": "fixture_x4_post",
+    "publication_id": "pub_d103c13dae4d",
+    "release_revision": 7,
+    "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f"
+  },
+  "project_id": "fixture_signal",
+  "published_at": "2026-12-08T05:00:00Z",
+  "recommendation": {
+    "account_id": "knowledge_video",
+    "action": "reinforce",
+    "action_summary": "针对 `topic_domain=tech` 设计下一轮单一变量对照实验，保持其他制作条件一致。",
+    "applicable_scope": {
+      "account_id": "knowledge_video",
+      "denominator": "impressions",
+      "dimension": "topic_domain",
+      "observation_window": "D1",
+      "period_end": "2027-01-01T00:00:00",
+      "period_start": "2026-12-01T00:00:00",
+      "stratified_by": null,
+      "value": "tech"
+    },
+    "baseline": 6.75,
+    "confounders": [
+      "seasonality",
+      "platform_distribution_variance",
+      "topic_supply_bias"
+    ],
+    "counterexamples": [
+      "若下一轮对照实验中 `topic_domain=tech` 在等量曝光下不再提升 impressions_engagement_rate_pct，则本期 Lift 可能来自选题热度而非维度本身。"
+    ],
+    "denominator": "impressions",
+    "feedback_type": "topic_feedback",
+    "hypothesis": "验证调整 `topic_domain` 对 D1 `impressions_engagement_rate_pct` 的影响。",
+    "primary_metric": "impressions_engagement_rate_pct",
+    "profile_delta_candidate": {
+      "action": "reinforce",
+      "dimension": "topic_domain",
+      "rationale": "topic_domain=tech 表现显著高于均值 (lift=1.4699x, n=6, top_rate=0.5)",
+      "sample_size": 6,
+      "score_lift": 1.4699,
+      "source": {
+        "fetched_at": "2026-12-20T00:00:00Z",
+        "ref": "reviewer://fixture_signal/rev_f58e2773e016"
+      },
+      "target_file": "memory.md",
+      "value": "tech"
+    },
+    "retest_window": "D1",
+    "summary": "针对 `topic_domain=tech` 设计下一轮单一变量对照实验，保持其他制作条件一致。",
+    "target_system": "recon",
+    "topic_domain": "tech",
+    "uncertainty": {
+      "granularity": "aggregate",
+      "level": "high",
+      "reasons": [
+        "样本内相关性观察，尚未通过多周期单一变量实验确证因果"
+      ],
+      "sample_size": 6,
+      "window_mature": true
+    },
+    "variable_to_change": "topic_domain:tech"
+  },
+  "rejected_at": "2026-12-26T14:41:42Z",
+  "retracted_at": "2026-12-26T14:41:42Z",
+  "review_id": "rev_f58e2773e016",
+  "review_version": 1,
+  "sample_size": 11,
+  "target_system": "recon",
+  "uncertainty": {
+    "granularity": "aggregate",
+    "level": "high",
+    "reasons": [
+      "样本内相关性观察，尚未通过多周期单一变量实验确证因果"
+    ],
+    "sample_size": 6,
+    "window_mature": true
+  },
+  "window_mature": true
+}

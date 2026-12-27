@@ -1,0 +1,63 @@
+{
+  "additionalProperties": true,
+  "properties": {
+    "scope": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Scope",
+      "type": "string"
+    },
+    "subject_id": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Subject Id",
+      "type": "string"
+    },
+    "subject_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Subject Sha256",
+      "type": "string"
+    },
+    "actor": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Actor",
+      "type": "string"
+    },
+    "decision": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Decision",
+      "type": "string"
+    },
+    "observed_artifact_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Observed Artifact Sha256",
+      "type": "string"
+    },
+    "time_utc": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Time Utc",
+      "type": "string"
+    },
+    "evidence_ref": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Evidence Ref",
+      "type": "string"
+    }
+  },
+  "required": [
+    "scope",
+    "subject_id",
+    "subject_sha256",
+    "actor",
+    "decision",
+    "observed_artifact_sha256",
+    "time_utc",
+    "evidence_ref"
+  ],
+  "title": "Decision",
+  "type": "object"
+}

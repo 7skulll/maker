@@ -1,0 +1,45 @@
+{
+  "data_version": "dv_a994dfbc8ba6e1e3",
+  "evidence": [
+    {
+      "comparison_group": "2026-12-01T00:00:00..2027-01-01T00:00:00",
+      "coverage": 1.0,
+      "evidence_id": "ev_001",
+      "kind": "period_aggregate",
+      "metric": "median_impressions_engagement_rate_pct",
+      "publication_id": null,
+      "snapshot_id": null,
+      "total_posts": 11,
+      "valid_posts": 11,
+      "value": 6.75,
+      "weighted_engagement_rate_pct": 5.16
+    },
+    {
+      "action": "reinforce",
+      "comparison_group": "2026-12-01T00:00:00..2027-01-01T00:00:00",
+      "evidence_id": "ev_002",
+      "kind": "dimension_lift",
+      "metric": "topic_domain=tech",
+      "publication_id": null,
+      "sample_size": 6,
+      "snapshot_id": null,
+      "value": 1.4699
+    }
+  ],
+  "project_id": "fixture_signal",
+  "review_id": "rev_f58e2773e016",
+  "review_version": 1,
+  "sample_snapshot_ids": [
+    "snap_0b6fffad3338",
+    "snap_159e22d9ddaa",
+    "snap_27e75b5f2e58",
+    "snap_39b1c6973650",
+    "snap_4ddb22e78ccb",
+    "snap_745230530aa4",
+    "snap_b41f4666ade6",
+    "snap_c19344b9a310",
+    "snap_d608cd80ef6b",
+    "snap_d7a62d444585",
+    "snap_f174eb938669"
+  ]
+}

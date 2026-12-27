@@ -1,0 +1,82 @@
+{
+  "publication_id": "pub_d103c13dae4d",
+  "project_id": "fixture_signal",
+  "platform": "bilibili",
+  "account_id": "knowledge_video",
+  "platform_post_id": "fixture_x4_post",
+  "canonical_url": null,
+  "canonical_link_key": null,
+  "published_at": "2026-12-08T05:00:00Z",
+  "timezone": "Asia/Shanghai",
+  "format": "video",
+  "traffic_type": "organic",
+  "title": null,
+  "dimensions": {
+    "topic_domain": "tech"
+  },
+  "production_ref": {
+    "handoff_id": "ho_473059aa718c",
+    "mapping_id": "map_84d46039ffde",
+    "release_revision": 7,
+    "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f"
+  },
+  "draft_artifact_id": null,
+  "release_revision": 7,
+  "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+  "mapping_id": "map_84d46039ffde",
+  "handoff_id": "ho_473059aa718c",
+  "tracking_manifest": {
+    "account_archetype": "deep_explainer",
+    "account_id": "knowledge_video",
+    "angle_type": "deep_explainer",
+    "archetype": "deep_explainer",
+    "authority_state": "authority_confirmed",
+    "claim_refs": [
+      {
+        "claim_id": "C1",
+        "version": 1
+      },
+      {
+        "claim_id": "C2",
+        "version": 1
+      }
+    ],
+    "created_at": "2026-12-26T10:00:00Z",
+    "default_denominator": "impressions",
+    "domain": "tech",
+    "duration_sec": 60,
+    "format": "video",
+    "handoff_id": "ho_473059aa718c",
+    "observation_windows": [
+      "D1",
+      "D7"
+    ],
+    "opportunity_id": "opp_fixture_signal",
+    "pipeline_id": null,
+    "profile_id": "knowledge_video",
+    "profile_name": "knowledge_video",
+    "profile_name_source": "explicit_request",
+    "project_id": "fixture_signal",
+    "revision": 1,
+    "scoring_version": "video_shadow/1.0",
+    "source_urls": [
+      "https://labalpha.science-journal.org/papers/signal-run-1?id=101",
+      "https://labbeta.metrology-review.org/reports/signal-run-2?id=202"
+    ],
+    "timezone": "Asia/Shanghai",
+    "topic_cluster": "topic_45d3231bf060"
+  },
+  "snapshot_count": 0,
+  "snapshot_coverage": {
+    "sources": [],
+    "has_d1": false,
+    "has_d7": false,
+    "latest_observed_at": null
+  },
+  "missing_items": [
+    "D1_snapshot",
+    "D7_snapshot"
+  ],
+  "created_at": "2026-12-26T14:41:41Z",
+  "updated_at": "2026-12-26T14:41:41Z"
+}

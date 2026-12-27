@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分镜审阅</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2eb;color:#1d302e;font:16px/1.65 system-ui;overflow-wrap:anywhere}main,header{max-width:1100px;margin:auto;padding:26px 5%}header{padding-top:46px}h1,h2,h3,p{margin:0 0 .65em}h1{font:600 clamp(30px,5vw,52px)/1.3 serif}h2{font-size:23px;margin-top:26px}small,summary,label{color:#456763}summary,button{cursor:pointer}article,details{background:white;padding:20px;margin:12px 0;border-radius:8px}article{border-left:4px solid #267268}.error{border-color:#b03728}.warning{border-color:#c1852a}.pending_human{border-color:#859695}nav{display:flex;gap:3px;margin:18px 0}a,button{color:white;background:#205952;padding:10px;border:0;text-decoration:none;border-radius:4px;font:inherit}a{min-width:0;text-align:center;padding:6px 0}input,select{font:inherit;max-width:100%;border:1px solid #b8c6c3;background:#fff;padding:8px}input{width:min(100%,420px)}div.row{display:flex;gap:6px;flex-wrap:wrap}section{border-top:1px solid #b5c4bc;margin-top:28px}footer{position:sticky;bottom:0;background:#f4f2eb;padding:12px 0;border-top:1px solid #bcc9bd}b{color:#206658}details p{white-space:pre-wrap}button:hover,a:hover{background:#0a3936}
+</style>
+<header></header><main></main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const {pkg,report:r,history:log,previews}=JSON.parse(document.querySelector('#data').textContent);
+const p=pkg.plan,b=pkg.brief,c=pkg.response,head=document.querySelector('header'),main=document.querySelector('main'),controls=[];
+function add(parent,tag,text='',cls=''){let el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+function pair(el,label,text){let line=add(el,'p');add(line,'b',label+'　');line.append(String(text))}
+function fold(el,title,text){let box=add(el,'details');add(box,'summary',title);add(box,'p',text)}
+function control(parent,target,kind,label){
+ let row=add(parent,'div','','row'),sel=add(row,'select'),reason=add(row,'input');
+ sel.add(new Option('暂不处理',''));sel.add(new Option(label,kind));reason.placeholder='填写依据或复验条件';reason.setAttribute('aria-label',target+' 理由');controls.push({sel,reason,target})
+}
+const span=x=>'['+x.start_frame+', '+x.end_frame+') 帧  ·  '+(x.start_frame/p.fps).toFixed(2)+' – '+(x.end_frame/p.fps).toFixed(2)+' 秒';
+document.title=b.title+' · 分镜审阅';
+add(head,'small','MAKER   /   导演审阅     ·     R'+p.revision+'     /     '+p.style_version);
+add(head,'h1',b.title);add(head,'p',b.brief);
+add(head,'b',(p.timing_mode==='estimated'?'估时草案':'配音时间轴已绑定')+'   ·   '+p.fps+' fps   ·   '+p.total_frames+' 帧   ·   '+(r.errors.length?r.errors.length+' 项阻断正式导出':'技术检查未发现阻断项'));
+add(head,'p','静帧、动态画面与实际音轨均待审。');
+let nav=add(head,'nav');
+fold(head,'口播与美术方向',b.script+'\n\n'+c.art_direction);
+if(r.budget)pair(head,'预计生成费用','USD '+r.budget.total_usd+' / '+r.budget.limit_usd);
+add(main,'h2','检查与返工');
+for(let f of r.findings){
+ let box=add(main,'article','',f.severity);
+ add(box,'small',({error:'错误',warning:'建议',pending_human:'待人工检查'})[f.severity]+'  /  '+f.owner_module+'  ·  '+span(f));
+ add(box,'p',f.message.replaceAll('axis','运动轴').replaceAll('gaze','视线').replaceAll('light_direction','光向').replaceAll('subject','主体').replaceAll('True','有').replaceAll('False','无'));pair(box,'复验',f.reverify_condition);
+ if(f.kept)pair(box,'保留理由',f.kept);
+ if(f.severity==='warning')control(box,f.finding_id,'keep','附理由保留')
+}
+for(let seq of p.sequences){
+ let sec=add(main,'section');add(sec,'h2',seq.title);pair(sec,'待证主张',seq.claim_to_prove);pair(sec,'认知变化',seq.known_info+' → '+seq.new_discovery);
+ let d=c.concepts[seq.sequence_id];if(d)fold(sec,'方案与取舍',d.chosen.approach+'\n'+d.rationale+'\n淘汰方案 · '+d.rejected.approach+'\n替代 · '+d.fallback);
+ for(let s of seq.shots){
+ let id=s.shot_id,box=add(sec,'article');box.id='shot-'+nav.children.length;
+ let link=add(nav,'a',id);link.href='#'+box.id;link.style.flexGrow=s.end_frame-s.start_frame;
+ add(box,'small',span(s)+'   /   '+s.visual_source+'   /   '+s.authenticity_label);
+ add(box,'h3',id+'   '+s.subject+' · '+s.shot_scale+' · '+s.camera_angle);
+ pair(box,'口播',r.budget?.routes[id]?.narration||s.narration_delta);pair(box,'画面贡献',s.visual_delta);
+ for(let beat of s.beats)pair(box,'焦点 · '+beat.focus_target,beat.action+' → '+beat.state_change);
+ pair(box,'切镜依据',s.cut_motivation);
+ let st=c.staging[id];if(st)pair(box,'衔接',st.transition+' · '+st.axis+' · 观察 '+st.hold_frames+' 帧');
+ let asset=b.available_assets.find(a=>a.asset_id===s.asset_id);if(asset)pair(box,'来源',asset.description+' · '+asset.rel_path+' · '+asset.license_scope);
+ if(Object.hasOwn(previews,s.asset_id)){let img=add(box,'img');img.alt=asset.description;img.src=previews[s.asset_id];img.style.maxWidth='100%'}
+ if(s.task_id)pair(box,'任务',s.task_id+' · '+(r.budget?.jobs[s.task_id]?.status||'待核'));
+ for(let o of [...p.overlays,...p.sound_events])if(o.start_frame<s.end_frame&&o.end_frame>s.start_frame)pair(box,o.kind+' · '+o.start_frame+'f',o.content||o.description);
+ if(!r.pending.includes(id))control(box,id,'return','退回此镜')
+ }}
+for(let id of r.pending){
+ let event=log.slice().reverse().find(e=>e.target===id&&e.action==='return');
+ if(event){fold(main,id+' · 退回前的分镜',event.reason+'\n'+event.shot.visual_delta+'\n'+event.shot.beats.map(x=>x.action+' → '+x.state_change).join('\n'));
+ if(event.revision<p.revision)control(main,id,'verify','复验通过 '+id);
+ else add(main,'p',id+' 等待修订，新版本生成后方可复验。')}
+}
+fold(main,'审阅记录 · '+log.length,log.map(e=>'R'+e.revision+' / '+e.target+' / '+e.action+' · '+e.reason).join('\n')||'尚未记录人工决定');
+let foot=add(main,'footer'),btn=add(foot,'button','下载审阅决定'),statusLine=add(foot,'small','　导入决定后才写入项目');
+btn.onclick=()=>{let actions=[];for(let {sel,reason,target} of controls){if(!sel.value)continue;if(!reason.value.trim()){reason.focus();statusLine.textContent='　请填写理由';return}actions.push({target,action:sel.value,reason:reason.value})}
+if(!actions.length){statusLine.textContent='　请先选择处理方式';return}
+let link=document.createElement('a');link.download='decisions.json';link.href=URL.createObjectURL(new Blob([JSON.stringify({stamp:r.stamp,history_id:r.history_id,actions})],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);statusLine.textContent='　使用 review-plan --decisions 导入文件'};
+</script></html>

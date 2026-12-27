@@ -34,16 +34,46 @@ class SubtitleCueSpec(BaseModel):
         return self
 
 
+class VideoClipSpec(BaseModel, extra="forbid"):
+    media_path: str = Field(pattern=r"^media/[0-9a-f]{64}\.(mp4|mov|webm|mkv)$")
+    source_in_ms: int = Field(ge=0, strict=True)
+    duration_frames: int = Field(gt=0, strict=True)
+    fit: Literal["crop", "pad"]
+
+
+class ThreeQualitySpec(BaseModel):
+    """Optional per-act Three.js quality overrides (layered on top of preview/final defaults)."""
+
+    tier: Literal["audit", "preview", "final"] | None = None
+    shadow_map_size: int | None = Field(default=None, ge=256, le=4096)
+    msaa_samples: int | None = Field(default=None, ge=0, le=8)
+    bloom: bool | None = None
+    bloom_strength: float | None = Field(default=None, ge=0.0, le=3.0)
+    bloom_radius: float | None = Field(default=None, ge=0.0, le=2.0)
+    bloom_threshold: float | None = Field(default=None, ge=0.0, le=2.0)
+    particle_scale: float | None = Field(default=None, ge=0.1, le=2.0)
+    env_intensity: float | None = Field(default=None, ge=0.0, le=4.0)
+    tone_mapping_exposure: float | None = Field(default=None, ge=0.2, le=3.0)
+
+
 class ActRenderSpec(BaseModel):
     """One self-contained act/scene in the render bundle."""
 
     act_id: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_\-]+$")
     mode: Literal["opaque_html", "hybrid_overlay"] = "opaque_html"
+    renderer: Literal["auto", "html2d", "three"] = "auto"
+    webgl: bool | None = None
+    three_quality: ThreeQualitySpec | None = None
     html_path: str = Field(description="Relative path to self-contained HTML implementing window.seekFrame")
+    extra_assets: list[str] = Field(
+        default_factory=list,
+        description="Optional relative paths to local JS/3D models/textures required by this act (included in cache key).",
+    )
     duration_frames: int = Field(gt=0)
     props: dict[str, Any] = Field(default_factory=dict)
 
     # Optional cinema plate backing (used when mode == "hybrid_overlay")
+    video_clips: list[VideoClipSpec] = Field(default_factory=list)
     plate_path: str | None = None
     plate_motion: Literal["zoom_in", "zoom_out", "pan", "static"] = "zoom_in"
     plate_start_scale: float = Field(default=1.0, ge=0.5, le=3.0)
@@ -63,9 +93,24 @@ class ActRenderSpec(BaseModel):
     def _check_paths(cls, v: str | None, info: Any) -> str | None:
         return _validate_rel_path(v, info.field_name)
 
+    @field_validator("extra_assets")
+    @classmethod
+    def _check_extra_assets(cls, items: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for idx, item in enumerate(items):
+            norm = _validate_rel_path(item, f"extra_assets[{idx}]")
+            assert norm is not None
+            cleaned.append(norm)
+        return cleaned
+
     @model_validator(mode="after")
     def _check_hybrid(self) -> ActRenderSpec:
-        if self.mode == "hybrid_overlay" and not self.plate_path:
+        if self.video_clips:
+            if self.mode != "hybrid_overlay" or self.plate_path or self.secondary_plate_path or self.secondary_plate_cut_sec:
+                raise ValueError("Video clips require hybrid_overlay without still plates")
+            if sum(c.duration_frames for c in self.video_clips) != self.duration_frames:
+                raise ValueError("Video durations must sum to act duration_frames")
+        elif self.mode == "hybrid_overlay" and not self.plate_path:
             raise ValueError(f"Act '{self.act_id}' uses hybrid_overlay but plate_path is missing")
         return self
 
@@ -102,7 +147,7 @@ class ColorGradeSpec(BaseModel):
 class RenderManifest(BaseModel):
     """Complete, OS-independent render order created by Maker1 and executed by Maker2."""
 
-    schema_version: int = 1
+    schema_version: Literal[1, 2] = 1
     project_name: str = Field(min_length=1)
     job_slug: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_\-]+$")
     trace_id: str | None = None
@@ -127,6 +172,19 @@ class RenderManifest(BaseModel):
     contact_sheet_cols: int = Field(default=4, ge=1, le=8)
     contact_sheet_rows: int = Field(default=3, ge=1, le=8)
     cover_time_sec: float | None = Field(default=None, ge=0.0)
+
+
+    @model_validator(mode="after")
+    def _video_version(self) -> RenderManifest:
+        video = any(a.video_clips for a in self.acts)
+        if video != (self.schema_version == 2):
+            raise ValueError("Video bundles require schema_version 2")
+        if video:
+            if len({a.act_id.casefold() for a in self.acts}) != len(self.acts):
+                raise ValueError("Duplicate act ID")
+            if any(a.transition_in != "hard_cut" and a.transition_sec for a in self.acts[1:]):
+                raise ValueError("Video bundles require hard cuts")
+        return self
 
 
 class JobProgress(BaseModel):

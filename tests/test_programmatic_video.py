@@ -52,6 +52,8 @@ def test_motion_blocks_registry_and_html_rendering() -> None:
         "timeline_steps",
         "bar_compare",
         "flow_diagram",
+        "three_data_stage",
+        "three_hud_overlay",
     }
     for block_id in MOTION_BLOCK_REGISTRY:
         html = render_motion_block_html(block_id, width=1280, height=720, theme_id="editorial_dark")

@@ -18,6 +18,7 @@ class Maker2Settings(BaseSettings):
     port: int = 8090
     data_dir: Path = Field(default=Path("./maker2_data"))
     api_key: str = ""
+    media_library: Path | None = None
 
     # Hardware acceleration defaults (auto-detects RTX 4060 h264_nvenc on Windows, VideoToolbox on Mac)
     default_encoder: Literal["auto", "nvenc", "videotoolbox", "qsv", "vaapi", "cpu"] = "auto"
@@ -31,8 +32,14 @@ class Maker2Settings(BaseSettings):
     fast_concat: bool = True
     # Render hybrid_overlay plate base clip concurrently with transparent HTML overlay.
     overlap_hybrid: bool = True
+    # Export per-act rendered MP4s + acts_manifest.json alongside the final MP4 (for downstream NLE/Jianying MCP editing).
+    export_acts: bool = False
     # Use the GPU (ANGLE/D3D11) for headless Chromium compositing & canvas rasterization (Windows).
     gpu_browser: bool = Field(default_factory=lambda: sys.platform == "win32")
+    # VRAM protection for Three.js/WebGL acts (prevents GPU context loss / 8GB VRAM contention on RTX 4060).
+    three_max_workers: int = Field(default=2, ge=1, le=8)
+    three_parallel_acts: int = Field(default=1, ge=1, le=4)
+    three_webgl_backend: Literal["auto", "swiftshader", "hardware"] | None = None
     max_cache_bytes: int = 10 * 1024 * 1024 * 1024  # 10 GB NVMe act cache
     subprocess_timeout_sec: float = 900.0
     ffmpeg_bin: str = "ffmpeg"

@@ -1,0 +1,13 @@
+{
+  "project_id": "fixture_signal",
+  "profile_id": "knowledge_video",
+  "account_archetype": "knowledge_video",
+  "topic": "信号读数对比实验：为什么第二次读数会发生变化",
+  "platform": "bilibili",
+  "format": "video",
+  "duration_sec": 60,
+  "hook_count": 5,
+  "angle": "保持刻度不动、只改变单一变量，区分真实条件变化与测量误差",
+  "include_calendar": false,
+  "origin": "recon"
+}

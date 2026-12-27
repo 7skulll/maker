@@ -9,6 +9,7 @@ from maker.protocol.render_bundle import (
     JobProgress,
     RenderManifest,
     SubtitleCueSpec,
+    VideoClipSpec,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "JobProgress",
     "RenderManifest",
     "SubtitleCueSpec",
+    "VideoClipSpec",
 ]

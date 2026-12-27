@@ -7,6 +7,8 @@ from pathlib import Path
 
 import typer
 
+from maker.adapters.jianying_cli import jianying_app
+from maker.integration.cli import app as cp_app
 from maker.maker1.bundler import audit_bundle, pack_bundle
 from maker.maker1.client import Maker2Client
 from maker.maker1.git_sync import init_jobs_repo, pull_result_from_git, push_bundle_to_git
@@ -14,20 +16,56 @@ from maker.maker1.minimax_tts import MiniMaxTTSClient
 
 app = typer.Typer(help="Maker1 (Mac): Layer 1 audit, MiniMax TTS, bundle packing, and remote Maker2 dispatch.")
 
+app.add_typer(cp_app, name="cp")
+app.add_typer(jianying_app, name="jianying")
+
 
 @app.command()
 def doctor(
     server: str | None = typer.Option(None, "--server", help="Optional Maker2 server URL (or MAKER2_URL env)"),
     api_key: str | None = typer.Option(None, "--api-key", help="Optional Maker2 X-API-Key"),
+    probe_webgl: bool = typer.Option(True, "--probe-webgl/--no-probe-webgl", help="Probe local Chromium WebGL2"),
 ) -> None:
-    """Check local Mac environment and optional remote Maker2 GPU server health."""
+    """Check local Mac environment, Three.js runtime, WebGL2 capability, and optional remote Maker2 health."""
     from libs.media_kit import detect_hw_encoders
+    from maker.renderers.three_runtime import get_three_runtime_info, probe_chromium_webgl
 
-    report: dict[str, object] = {"mac_local_hw": detect_hw_encoders(refresh=True)}
+    report: dict[str, object] = {
+        "mac_local_hw": detect_hw_encoders(refresh=True),
+        "three_runtime": get_three_runtime_info(),
+    }
+    if probe_webgl:
+        report["mac_webgl_probe"] = probe_chromium_webgl("auto")
     if server:
         with Maker2Client(server, api_key=api_key) as client:
             report["maker2_remote"] = client.health()
     typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+@app.command("init-three")
+def init_three(
+    bundle_dir: Path = typer.Argument(..., help="Render bundle directory to inject vendor/maker-three.bundle.js into"),
+    overwrite: bool = typer.Option(False, "--overwrite", help="Overwrite existing vendor bundle"),
+) -> None:
+    """Inject the offline self-contained Three.js + MakerThree runtime into a render bundle's vendor/ folder."""
+    from maker.renderers.three_runtime import ensure_three_vendor_in_bundle, get_three_runtime_info, sha256_file
+
+    dest = ensure_three_vendor_in_bundle(bundle_dir, overwrite=overwrite)
+    info = get_three_runtime_info()
+    typer.echo(
+        json.dumps(
+            {
+                "injected_path": str(dest),
+                "bundle_rel_path": info["bundle_rel_path"],
+                "three_version": info["three_version"],
+                "sdk_version": info["sdk_version"],
+                "size_bytes": dest.stat().st_size,
+                "sha256": sha256_file(dest),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 @app.command()
@@ -120,7 +158,7 @@ def tts(
     voice_id: str | None = typer.Option(None, "--voice-id", help="MiniMax voice_id"),
     speed: float = typer.Option(1.04, "--speed"),
 ) -> None:
-    """Synthesize a line via MiniMax Speech-2.8-HD (with local cache & edge-tts fallback)."""
+    """Synthesize a line via MiniMax Speech-2.8-HD with a local cache."""
     client = MiniMaxTTSClient()
     res = client.synthesize(text, out, voice_id=voice_id, speed=speed)
     typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
@@ -156,3 +194,118 @@ def pull_git(
     """Pull rendered Contact Sheet, cover, and QA report from shared Gitee/GitHub makerjobs repo."""
     res = pull_result_from_git(job_slug, repo, pull_remote=not no_pull)
     typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
+
+
+@app.command()
+def direct(
+    brief: Path,
+    response: Path | None = None,
+    output: Path = Path("output"),
+    style: str | None = None,
+    feedback: str = "",
+    verification: Path | None = None,
+) -> None:
+    """Prepare an Agent request or validate and publish its structured response."""
+    from maker.director.workflow import direct as run_direct
+
+    try:
+        typer.echo(str(run_direct(brief, response, output, style, feedback, verification)))
+    except (OSError, ValueError, KeyError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command("export-tasks")
+def export_director_tasks(
+    director: Path,
+    select: str | None = None,
+    take: str | None = None,
+    draft: bool = False,
+    assets: Path | None = None,
+) -> None:
+    """Export selected routes or record a manual take relative to the director folder."""
+    from maker.director.export import export_tasks
+
+    try:
+        from maker.director.review import review
+
+        checks = review(director, assets=assets)
+        blockers = set(checks["errors"])
+        if draft or select:
+            blockers.discard("timing")
+        if blockers:
+            raise ValueError(f"Review blocked {sorted(blockers)}. See {director / 'review.html'}")
+        record_only = bool(select and "timing" in checks["errors"] and not draft)
+        report = export_tasks(director, select, take, selection_only=record_only)
+        if select:
+            review(director, assets=assets)
+        if record_only:
+            typer.echo(str(director / "generation" / "selections.json"))
+            return
+    except (OSError, ValueError, KeyError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(str(director / "generation" / "manifest.json"))
+    for key, job in report["jobs"].items():
+        typer.echo(f"{key}  {job['status']}")
+    if report["blocked"]:
+        typer.echo("生成受预算或授权限制，请查看各镜 fallback。", err=True)
+        raise typer.Exit(1)
+
+
+@app.command("review-plan")
+def review_plan(director: Path, decisions: Path | None = None, assets: Path | None = None) -> None:
+    """Build offline review and optionally import a revision-bound decision file."""
+    from maker.director.review import review
+
+    try:
+        report = review(director, decisions, assets)
+    except (KeyError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(str(director / "review.html"))
+    if report["errors"]:
+        typer.echo(", ".join(report["errors"]), err=True)
+        raise typer.Exit(1)
+
+
+@app.command("scan-takes")
+def scan_takes(director: Path) -> None:
+    """Probe and deduplicate incoming/<task_id> files without editing originals."""
+    from maker.assets.footage import scan
+
+    result = scan(director)
+    typer.echo(f"{len(result['takes'])} unique, {len(result['errors'])} invalid")
+    typer.echo(str(director / "takes.json"))
+
+
+@app.command("compile-video")
+def compile_video(
+    director: Path,
+    mode: str = "preview",
+    assets: Path | None = None,
+    backend: str = typer.Option(
+        "maker2",
+        "--backend",
+        help="Editing backend: maker2 (default portable V2 bundle), jianying (official MCP plan), or both.",
+    ),
+    kind: str = typer.Option("editor", "--kind", help="Jianying workspace kind when backend includes jianying."),
+    media_root: Path | None = typer.Option(None, "--media-root", help="Optional local media root for Jianying backend."),
+) -> None:
+    """Compile edit.json and selected takes into a V2 bundle (maker2), Jianying MCP plan, or both."""
+    from maker.adapters.jianying_mcp import compile_with_backend
+    from maker.director.compiler import compile_edit
+
+    try:
+        if backend == "maker2":
+            typer.echo(str(compile_edit(director, mode=mode, inventory_root=assets)))
+            return
+        results = compile_with_backend(
+            director,
+            backend=backend,  # type: ignore[arg-type]
+            mode=mode,  # type: ignore[arg-type]
+            inventory_root=assets,
+            kind=kind,
+            media_root=media_root,
+        )
+        for item in results:
+            typer.echo(str(item.artifact_path))
+    except (OSError, ValueError, KeyError) as exc:
+        raise typer.BadParameter(str(exc)) from exc

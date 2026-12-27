@@ -1,0 +1,18 @@
+{
+  "project_id": "fixture_signal",
+  "account_id": "knowledge_video",
+  "platform": "bilibili",
+  "platform_post_id": "fixture_x4_post",
+  "mapping_id": "map_84d46039ffde",
+  "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+  "release_revision": 7,
+  "publication_id": "pub_d103c13dae4d",
+  "final_revision": 3,
+  "script_revision": 2,
+  "project_sha256": "f9fdd64ef48a745da800cad99753d271eaf1605a87746ac396ee1ad89cce3297",
+  "mapping_path": "render/3/timeline_mapping.json",
+  "mapping_sha256": "095f41e371c259474d95b81f62644094d862022f4f3c8f09f8252c2be191a991",
+  "mapping_receipt_digest": "f359f2a5e42feb6ca3178fe8f5829ae7e7dfe398a9a832ece35c82b96b5302fe",
+  "registration_digest": "8ee40e5a36e5c3b7e1a2cdb04ca22cbf1cb815e66e90248314b54dbb51877a9e",
+  "publication_digest": "a613041c9b52ae9cd63ea8ce8bbb1caedb7385fc2773311ddab9909bbee7cd0c"
+}

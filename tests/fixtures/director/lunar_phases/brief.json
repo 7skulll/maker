@@ -1,0 +1,29 @@
+{
+  "project_slug": "lunar_phases_demo",
+  "title": "月相为什么变化",
+  "brief": "用连续空间视角向普通科学爱好者解释月相成因，明确区分月相与月食，避免幻灯片式标题卡。",
+  "audience": "对天文有好奇心的通用科普观众",
+  "script": "很多人以为月牙是地球挡住了阳光，其实那是月食。太阳永远照亮月球的一半。真正决定月相的，是你在地球上看它的角度。月球绕地球转一圈，我们看到的亮面比例就在新月、上弦月和满月之间连续变化。",
+  "style_version": "cinematic_science/v1",
+  "fps": 30,
+  "audio_path": "audio/lunar_phases_vo.m4a",
+  "audio_duration_ms": 15000,
+  "audio_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "subtitle_path": "subtitles.srt",
+  "budget": {
+    "generation_budget_usd": 0.0,
+    "allow_diffusion": false,
+    "estimated_spend_usd": 0.0
+  },
+  "available_assets": [
+    {
+      "asset_id": "asset_moon_diagram_svg",
+      "kind": "diagram",
+      "rel_path": "assets/earth_moon_sun_diagram.svg",
+      "description": "日地月相对位置矢量图解底稿",
+      "license_scope": "original_inhouse",
+      "authenticity_label": "diagram"
+    }
+  ],
+  "evidence_gaps": []
+}

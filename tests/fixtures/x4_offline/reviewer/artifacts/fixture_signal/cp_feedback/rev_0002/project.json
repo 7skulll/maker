@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "revision": 2,
+  "parent_sha256": "7eaf8a4aac0d17739c5f6ab61230e45cab78b92a9736d1bee58ecec9db1ed5d5",
+  "profile_id": "knowledge_video",
+  "stage": "feedback",
+  "status": "ready",
+  "artifacts": [
+    {
+      "id": "feedback_fb_5423059092fe",
+      "kind": "review_feedback",
+      "path": "feedback/fb_5423059092fe.json",
+      "sha256": "e8110636ffa2d2781e28845b390cf394c5bf6d0179dff1dd9ff18115de4c048f",
+      "depends_on": []
+    },
+    {
+      "id": "evidence_fb_5423059092fe",
+      "kind": "evidence_bundle",
+      "path": "feedback/fb_5423059092fe_evidence.json",
+      "sha256": "2ad3c9aff31a10489ac69e1875cccd06cd0a532ccbe925abedbd140ce1a5e6f3",
+      "depends_on": [
+        "feedback_fb_5423059092fe"
+      ]
+    },
+    {
+      "id": "decision_fb_5423059092fe_2",
+      "kind": "decision",
+      "path": "decisions/decision_fb_5423059092fe_2.json",
+      "sha256": "0f851b1b7d44c76b7680a1287deb4fac7197f0f3ff7242cd0ccd7187d4271dc3",
+      "depends_on": [
+        "feedback_fb_5423059092fe",
+        "evidence_fb_5423059092fe"
+      ]
+    }
+  ],
+  "decisions": [
+    "decision_fb_5423059092fe_2"
+  ],
+  "gaps": [
+    {
+      "code": "UNCERTAINTY_DISCLOSURE",
+      "object_id": "fb_5423059092fe",
+      "owner": "reviewer",
+      "blocking": false,
+      "reason": "样本内相关性观察，尚未通过多周期单一变量实验确证因果"
+    },
+    {
+      "code": "SAMPLE_SIZE_BELOW_D7_MIN",
+      "object_id": "fb_5423059092fe",
+      "owner": "draft",
+      "blocking": false,
+      "reason": "Reviewer sample_size=11 < 100; Draft D7 will return unknown until sample size is sufficient."
+    }
+  ]
+}

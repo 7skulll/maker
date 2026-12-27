@@ -16,12 +16,13 @@ MOTION_BLOCKS_DIR = Path(__file__).parent / "templates" / "motion_blocks"
 
 @dataclass(frozen=True)
 class MotionBlockSpec:
-    """Metadata and defaults for a built-in 2D programmatic motion block."""
+    """Metadata and defaults for a built-in 2D/3D programmatic motion block."""
 
     block_id: str
     template_name: str
     description: str
     default_preview_ratio: float = 0.65
+    requires_three: bool = False
     default_props: dict[str, Any] = field(default_factory=dict)
 
 
@@ -108,17 +109,48 @@ MOTION_BLOCK_REGISTRY: dict[str, MotionBlockSpec] = {
             "footer": "环节依次触发，形成正向放大回路",
         },
     ),
+    "three_data_stage": MotionBlockSpec(
+        block_id="three_data_stage",
+        template_name="three_data_stage.html",
+        description="电影级 Three.js 3D 数据舞台（PBR 倒角棱柱 + 影棚反射 + ACES + Bloom + 2D 投影标注）。",
+        default_preview_ratio=0.65,
+        requires_three=True,
+        default_props={
+            "kicker": "3D CINEMATIC STAGE",
+            "title": "算力与资本结构演进",
+            "subtitle": "Three.js PBR 光影与 2D 矢量标注协同",
+            "bars": [
+                {"label": "2023", "value": 42, "prefix": "$", "unit": "B", "accent": False},
+                {"label": "2024", "value": 78, "prefix": "$", "unit": "B", "accent": False},
+                {"label": "2025", "value": 145, "prefix": "$", "unit": "B", "accent": False},
+                {"label": "2026", "value": 230, "prefix": "$", "unit": "B", "accent": True},
+            ],
+        },
+    ),
+    "three_hud_overlay": MotionBlockSpec(
+        block_id="three_hud_overlay",
+        template_name="three_hud_overlay.html",
+        description="Three.js 透明 3D 全息叠层（专为 hybrid_overlay 实拍/AI 视频底板设计，带真实 Alpha 通道）。",
+        default_preview_ratio=0.60,
+        requires_three=True,
+        default_props={
+            "kicker": "3D HYBRID OVERLAY",
+            "title": "实拍底板 + 3D 透明叠层",
+            "rig_x": 2.1,
+        },
+    ),
 }
 
 
 def list_motion_blocks() -> list[dict[str, Any]]:
-    """Return metadata for all registered 2D motion blocks."""
+    """Return metadata for all registered 2D/3D motion blocks."""
     return [
         {
             "block_id": spec.block_id,
             "template_name": spec.template_name,
             "description": spec.description,
             "default_preview_ratio": spec.default_preview_ratio,
+            "requires_three": spec.requires_three,
         }
         for spec in MOTION_BLOCK_REGISTRY.values()
     ]
@@ -158,8 +190,9 @@ def render_motion_block_html(
     camera_keyframes: list[dict[str, Any]] | None = None,
     fps: int = 30,
     duration_frames: int = 90,
+    vendor_script_path: str = "../vendor/maker-three.bundle.js",
 ) -> str:
-    """Render a self-contained HTML document for a 2D programmatic motion block."""
+    """Render a self-contained HTML document for a 2D or Three.js 3D programmatic motion block."""
     spec = get_motion_block(block_id)
     theme = get_theme(theme_id)
     theme_css = export_theme_css(theme_id, width=width, height=height)
@@ -195,4 +228,5 @@ def render_motion_block_html(
         height=height,
         config_json=json.dumps(runtime_config, ensure_ascii=False),
         props=merged_props,
+        vendor_script_path=vendor_script_path,
     )

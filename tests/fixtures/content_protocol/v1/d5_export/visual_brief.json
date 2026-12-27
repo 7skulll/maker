@@ -1,0 +1,55 @@
+{
+  "beat_visuals": [
+    {
+      "beat_id": "B1",
+      "sentence_ids": [
+        "S1",
+        "S2"
+      ],
+      "viewer_before": "刷到「信号读数对比实验：为什么第二次读数会发生变化」但尚未决定是否停留",
+      "viewer_after": "被具体反常识问题钩住，明确观看回报",
+      "cognitive_delta": "从「刷到「信号读数对比实验：为什么第二次读数会发生变化」但尚未决定是否停留」推进到「被具体反常识问题钩住，明确观看回报」",
+      "visual_goal": "首屏抛出反差结果与核心问题大字",
+      "asset_clues": [
+        "bilibili 结构化对照卡片 / 一手资料标注截图"
+      ],
+      "fallback_explanation": "若缺少实拍或一手原始截图，采用极简白底概念示意图并明确标注示意边界",
+      "generated_imagery_disclaimer": "AI生成画面仅作概念示意，不可冒充一手证据"
+    },
+    {
+      "beat_id": "B2",
+      "sentence_ids": [
+        "S3",
+        "S4"
+      ],
+      "viewer_before": "好奇原因但缺乏直观机制画面",
+      "viewer_after": "通过「真实落地前后对照组复盘，量化关键决定变量」看懂核心证据与关键机制",
+      "cognitive_delta": "从「好奇原因但缺乏直观机制画面」推进到「通过「真实落地前后对照组复盘，量化关键决定变量」看懂核心证据与关键机制」",
+      "visual_goal": "用一图对比拆解核心数据与因果边界",
+      "asset_clues": [
+        "bilibili 结构化对照卡片 / 一手资料标注截图"
+      ],
+      "fallback_explanation": "若缺少实拍或一手原始截图，采用极简白底概念示意图并明确标注示意边界",
+      "generated_imagery_disclaimer": "AI生成画面仅作概念示意，不可冒充一手证据"
+    },
+    {
+      "beat_id": "B3",
+      "sentence_ids": [
+        "S5"
+      ],
+      "viewer_before": "等待清晰收口与可执行结论",
+      "viewer_after": "开篇问题彻底回收，带走一条可复述的判断标准",
+      "cognitive_delta": "从「等待清晰收口与可执行结论」推进到「开篇问题彻底回收，带走一条可复述的判断标准」",
+      "visual_goal": "定格结论卡片并呼应开篇提问",
+      "asset_clues": [
+        "bilibili 结构化对照卡片 / 一手资料标注截图"
+      ],
+      "fallback_explanation": "若缺少实拍或一手原始截图，采用极简白底概念示意图并明确标注示意边界",
+      "generated_imagery_disclaimer": "AI生成画面仅作概念示意，不可冒充一手证据"
+    }
+  ],
+  "evidence_visual_boundaries": [
+    "一手数据图表与原始文献截图须标明来源与时间锚点，禁止用概念图伪造原始证据",
+    "AI生成画面仅作概念示意，不可冒充一手证据"
+  ]
+}

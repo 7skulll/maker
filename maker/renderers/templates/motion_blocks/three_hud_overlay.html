@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>three_hud_overlay</title>
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  color: #f8fafc;
+}
+#webgl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.overlay-badge {
+  position: fixed;
+  left: 6.5%;
+  bottom: 9%;
+  max-width: 56%;
+  padding: 12px 18px;
+  border-left: 3px solid #38bdf8;
+  background: rgba(7, 11, 19, 0.56);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+.overlay-kicker {
+  font-size: clamp(10px, 1.0vw, 15px);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  font-weight: 600;
+}
+.overlay-title {
+  margin-top: 4px;
+  font-size: clamp(16px, 2.1vw, 34px);
+  font-weight: 700;
+  color: #f8fafc;
+}
+</style>
+</head>
+<body>
+<canvas id="webgl-canvas"></canvas>
+<div class="overlay-badge" id="overlay-badge" data-safe-zone="true" data-overflow-check="true">
+  <div class="overlay-kicker" id="overlay-kicker"></div>
+  <div class="overlay-title" id="overlay-title"></div>
+</div>
+
+<script src="{{ vendor_script_path }}"></script>
+<script>
+(function () {
+  const CFG = {{ config_json | safe }};
+  const props0 = CFG.props || {};
+  const W = window.innerWidth || CFG.width || 1920;
+  const H = window.innerHeight || CFG.height || 1080;
+
+  const MT = window.MakerThree;
+  const THREE = MT.THREE;
+
+  const stage = MT.createStage({
+    canvas: document.getElementById("webgl-canvas"),
+    width: W,
+    height: H,
+    transparent: true,
+    fov: 38,
+    props: props0,
+  });
+
+  document.getElementById("overlay-kicker").textContent = props0.kicker || "3D HYBRID OVERLAY";
+  document.getElementById("overlay-title").textContent = props0.title || "透明 3D 全息叠层";
+
+  // Floating 3D holographic telemetry rig positioned right-of-center so left/bottom text stays clean
+  const rig = new THREE.Group();
+  rig.position.set(props0.rig_x != null ? Number(props0.rig_x) : 2.1, 0.2, 0);
+  stage.scene.add(rig);
+
+  const outerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.55, 0.045, 24, 96),
+    new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.95,
+      roughness: 0.2,
+      metalness: 0.75,
+    })
+  );
+  rig.add(outerRing);
+
+  const innerRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.08, 0.032, 20, 72),
+    new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+      metalness: 0.8,
+    })
+  );
+  rig.add(innerRing);
+
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.52, 1),
+    new THREE.MeshStandardMaterial({
+      color: 0xe0f2fe,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.65,
+      roughness: 0.18,
+      metalness: 0.85,
+      flatShading: true,
+    })
+  );
+  rig.add(core);
+
+  stage.applyCamera({ pos: [0, 0.4, 6.8], target: [0, 0, 0], fov: 38 });
+  const badge = document.getElementById("overlay-badge");
+
+  window.seekFrame = function seekFrame(frame, fps, runtimeProps) {
+    const p = Object.assign({}, props0, runtimeProps || {});
+    stage.applyQuality(p);
+
+    const f = Math.max(0, Number(frame) || 0);
+    const fpsVal = Math.max(1, Number(fps) || 30);
+    const t = f / fpsVal;
+
+    const enter = MT.ease.outCubic(MT.clamp(f / Math.max(1, Math.round(fpsVal * 0.4)), 0, 1));
+    badge.style.opacity = String(enter);
+    badge.style.transform = `translate3d(0, ${(1 - enter) * 16}px, 0)`;
+
+    rig.scale.setScalar(0.3 + 0.7 * enter);
+    outerRing.rotation.set(0.45 + t * 0.65, t * 0.9, 0.2);
+    innerRing.rotation.set(-0.6 - t * 1.1, t * 0.55, 0.5);
+    core.rotation.set(t * 0.8, t * 1.25, 0);
+
+    stage.render(f);
+  };
+
+  window.seekFrame(0, CFG.fps || 30, props0);
+})();
+</script>
+</body>
+</html>

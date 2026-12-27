@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "revision": 2,
+  "parent_sha256": "c35ff0867d9fbb26d2c4c56841a303b778a5dea7b04a20747a41e5b60fad66fa",
+  "profile_id": "knowledge_video",
+  "stage": "script",
+  "status": "draft",
+  "artifacts": [
+    {
+      "id": "research_1",
+      "kind": "research",
+      "path": "research.json",
+      "sha256": "ca903058f150f51b95b9865c48106e209af2b4d26557cc9edf7b416b331ef070",
+      "depends_on": []
+    },
+    {
+      "id": "draft_payload_video_1",
+      "kind": "draft_payload",
+      "path": "draft_payload_video.json",
+      "sha256": "3c66e9c29d3183da3fe6e24149dc5af20474c1314cbbd4bc18fe234c7ee57029",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "id": "script_1",
+      "kind": "script",
+      "path": "script.json",
+      "sha256": "c6b5a22816c5347aef2d60760401c2498d1d31683b93562fb490f0dc872d77d0",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "id": "beats_1",
+      "kind": "beats",
+      "path": "beats.json",
+      "sha256": "ee730da462aa46bbab58ce154e054310f3a7b3242ea0d2d7993f54296adc5cc7",
+      "depends_on": [
+        "script_1"
+      ]
+    },
+    {
+      "id": "script_md_1",
+      "kind": "script_markdown",
+      "path": "script_full.md",
+      "sha256": "12f5fda615380ef4ed1544a82d7025017f8bc3c50fdb5e91d62a8343a186908d",
+      "depends_on": [
+        "script_1",
+        "beats_1"
+      ]
+    },
+    {
+      "id": "visual_brief_1",
+      "kind": "visual_brief",
+      "path": "visual_brief.json",
+      "sha256": "ec654d40ff2bd5d92fe6919fc425ff045977e275e98d1911b816aa82ae00b1d9",
+      "depends_on": [
+        "script_1",
+        "beats_1"
+      ]
+    },
+    {
+      "id": "director_input_1",
+      "kind": "director_input",
+      "path": "director_input.json",
+      "sha256": "c053c34970b468a1138cb7c0a55453e57dd81108298fa6dec818cfeeb288c434",
+      "depends_on": [
+        "script_1",
+        "visual_brief_1"
+      ]
+    },
+    {
+      "id": "maker_plan_1",
+      "kind": "maker_plan",
+      "path": "maker_plan.json",
+      "sha256": "8924cf05270f4c03ec2017eddc756feb8e78b14850088319aadcbc968249df9e",
+      "depends_on": [
+        "script_1",
+        "beats_1"
+      ]
+    },
+    {
+      "id": "handoff_md_1",
+      "kind": "handoff_markdown",
+      "path": "HANDOFF_TO_MAKER.md",
+      "sha256": "521c1b4b35d9aa4b11278f53e938bd5c2df3b5c434d4bed583931ca9cf6c8002",
+      "depends_on": [
+        "director_input_1",
+        "maker_plan_1"
+      ]
+    },
+    {
+      "id": "quality_report_1",
+      "kind": "quality_report",
+      "path": "quality_report.json",
+      "sha256": "e15ebabe4064ef2ae13b8e0322ff9fa88c817755dece9448fe7b1f6623942965",
+      "depends_on": [
+        "script_1"
+      ]
+    },
+    {
+      "id": "revision_diff_1",
+      "kind": "revision_diff",
+      "path": "revision_diff.json",
+      "sha256": "bd2914b26ae256658ce7b86e4f8471f07208a71577c20db28fa8564dd20ce3fb",
+      "depends_on": [
+        "script_1",
+        "beats_1"
+      ]
+    }
+  ],
+  "decisions": [],
+  "gaps": [
+    {
+      "code": "SCRIPT_APPROVAL_REQUIRED",
+      "object_id": "script_1",
+      "owner": "user",
+      "blocking": true,
+      "reason": "No verified user script approval decision bound to current script.json sha256; draft-only."
+    }
+  ]
+}

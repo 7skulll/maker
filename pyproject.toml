@@ -39,7 +39,8 @@ maker2 = "maker.maker2.cli:app"
 include = ["maker*"]
 
 [tool.setuptools.package-data]
-"maker.renderers" = ["templates/*.html", "templates/*.css", "templates/*.js", "templates/motion_blocks/*.html"]
+"maker.director" = ["instructions.md", "review.html", "visual_bibles/*.md"]
+"maker.renderers" = ["templates/*.html", "templates/*.css", "templates/*.js", "templates/motion_blocks/*.html", "vendor/*"]
 "maker.web" = ["*.html", "*.js", "*.css"]
 
 [tool.pytest.ini_options]

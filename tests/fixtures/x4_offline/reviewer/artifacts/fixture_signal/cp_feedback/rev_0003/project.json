@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "revision": 3,
+  "parent_sha256": "856f9f77e4778fe3bd6dfad02b39d6fcc874aa1919424c772e783f8310938f97",
+  "profile_id": "knowledge_video",
+  "stage": "feedback",
+  "status": "ready",
+  "artifacts": [
+    {
+      "id": "feedback_fb_8d49e300812c",
+      "kind": "review_feedback",
+      "path": "feedback/fb_8d49e300812c.json",
+      "sha256": "d48837df7d28b559819fbbcea156dfc1f711a537b11575c4c0f0290c024f3823",
+      "depends_on": []
+    },
+    {
+      "id": "evidence_fb_8d49e300812c",
+      "kind": "evidence_bundle",
+      "path": "feedback/fb_8d49e300812c_evidence.json",
+      "sha256": "ac9f4006ffec86a6b2a69472aad1274e2fcc5be9a9c48a258bd488931de7672c",
+      "depends_on": [
+        "feedback_fb_8d49e300812c"
+      ]
+    },
+    {
+      "id": "decision_fb_8d49e300812c_3",
+      "kind": "decision",
+      "path": "decisions/decision_fb_8d49e300812c_3.json",
+      "sha256": "00c562f86013b39c1ecd2b7b2a7ff5d993794e80f136ff02ac1fffd3f2c3f03b",
+      "depends_on": [
+        "feedback_fb_8d49e300812c",
+        "evidence_fb_8d49e300812c"
+      ]
+    }
+  ],
+  "decisions": [
+    "decision_fb_8d49e300812c_3"
+  ],
+  "gaps": [
+    {
+      "code": "UNCERTAINTY_DISCLOSURE",
+      "object_id": "fb_8d49e300812c",
+      "owner": "reviewer",
+      "blocking": false,
+      "reason": "样本量较小（n=1），相关关系可能由偶然波动主导"
+    },
+    {
+      "code": "UNCERTAINTY_DISCLOSURE",
+      "object_id": "fb_8d49e300812c",
+      "owner": "reviewer",
+      "blocking": false,
+      "reason": "留存跌点与内容要素存在时间重叠，但重叠相关不等于因果证明"
+    }
+  ]
+}

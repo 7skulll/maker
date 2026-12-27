@@ -277,11 +277,18 @@ def create_maker2_app(settings: Maker2Settings | None = None, *, start_worker: b
 
     @app.get("/v1/health")
     def health(_: None = Depends(_check_auth)) -> dict[str, Any]:
+        from maker.renderers.three_runtime import get_three_runtime_info
+
         return {
             "status": "ok",
             "service": "maker2",
+            "engine_version": engine.ENGINE_VERSION,
             "cpu_count": os.cpu_count() or 1,
             "default_workers": cfg.default_workers,
+            "gpu_browser": cfg.gpu_browser,
+            "three_max_workers": cfg.three_max_workers,
+            "three_parallel_acts": cfg.three_parallel_acts,
+            "three_runtime": get_three_runtime_info(),
             "default_encoder": cfg.default_encoder,
             "default_alpha_codec": cfg.default_alpha_codec,
             "hw_encoders": detect_hw_encoders(ffmpeg_bin=cfg.ffmpeg_bin, probe_hardware=True),

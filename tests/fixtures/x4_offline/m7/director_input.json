@@ -1,0 +1,7 @@
+{
+  "project_slug": "fixture_signal",
+  "title": "测试读数",
+  "brief": "虚构测试",
+  "script": "第一次读数为 42.0 ms第二次读数为 58.0 ms",
+  "estimated_duration_ms": 2000
+}

@@ -1,0 +1,70 @@
+{
+  "purpose": "legacy_reference_only",
+  "relative_to": "sources.json 所在目录",
+  "files": [
+    {
+      "path": "../../../../recon1/data/exports/handoff_20261213_ai_debt_crack/HANDOFF_TO_DRAFT.md",
+      "sha256": "680e0ea49271ce4a1faf34a1fdbae4476b5380b280be49ec45390e3b9a89762d"
+    },
+    {
+      "path": "../../../../recon1/data/exports/handoff_20261213_ai_debt_crack/draft_payload_carousel.json",
+      "sha256": "494e9c1551187258dc870364f5e8417f5389bb045dc8f6e51fec92380c84817e"
+    },
+    {
+      "path": "../../../../draft/workspace/exports/handoff_20261213_ai_debt_crack/创作Brief_小红书轮播.md",
+      "sha256": "ceeb56487d533b9cd718a11c85dfefec5d5210acbba39a9bf6f558c3d63cd1cd"
+    },
+    {
+      "path": "../../../../draft/workspace/exports/handoff_20261213_ai_debt_crack/pipeline-gated.json",
+      "sha256": "1e01ad8d61ea377a6b1a6fc249c13882b2f941c2656cd1b2cfa031d29f33feac"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/manifest.json",
+      "sha256": "253733403927498093a9b355c42d44fd836d9173e24a6b84ceca05832c6fe8c5"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/AI算力的钱从哪来_B站_1920x1080_30fps.mp4",
+      "sha256": "fb7c85117aa64716df0efdf403c7e648dc6f6888f4281d6bd350668d21daeedc"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/AI算力的钱从哪来_B站字幕.srt",
+      "sha256": "9fde392aa7cc8135089b93cdf8efc02abf245d528b9525a691daa23bd38777de"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/AI算力的钱从哪来_B站时间线.json",
+      "sha256": "a099753601949e635efb86fd5ed5cfbb234e12824da6bd87b8df3b53e61ff2ac"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/ai_debt_crack_bilibili_16x9_editable.html",
+      "sha256": "315cbb9c7d0c6e56d49e17c9041196f5f2a6bfc4e74b1b6a98600dc4c61332da"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/01_P1_bilibili_cover.png",
+      "sha256": "90102011d87d0a04451f33cf438183396b7cd603792e1efaf2a7bc7ffa5ba217"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/02_P2_timeline.png",
+      "sha256": "53c382d9b58e82a95d1795065999424f12b0ff4571250ab122034ffb1a6d3dfc"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/03_P3_metrics.png",
+      "sha256": "a05e2d44afbbe81ea8fd93f28fc97cb42e046e79c582b489857c63cd91e69b9c"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/04_P4_monarch.png",
+      "sha256": "a3e30f6b1c4c52312807739e5413059873facde7f6fdadd75a1da6c2520eda6c"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/05_P5_mechanism.png",
+      "sha256": "9e89988c63503c60b7525ed91fb2c4ff824ac004565dd2deec49606579ce142d"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/06_P6_macro.png",
+      "sha256": "a1bcbf8d5612317e00e6c197971f25df32f3cf9d2a4afc0aacc3b609146c8a4d"
+    },
+    {
+      "path": "../../../output/ai_debt_crack_bilibili/release_r1/slides_1920x1080/07_P7_cta.png",
+      "sha256": "6b8f204de8f78bd059bf996e89c16485e735936d0e73aa31fb54fe1d7d2c683f"
+    }
+  ]
+}

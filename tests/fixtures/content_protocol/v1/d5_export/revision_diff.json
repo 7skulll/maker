@@ -1,0 +1,16 @@
+{
+  "project_id": "fixture_signal",
+  "parent_sha256": "c35ff0867d9fbb26d2c4c56841a303b778a5dea7b04a20747a41e5b60fad66fa",
+  "script_sha256": "c6b5a22816c5347aef2d60760401c2498d1d31683b93562fb490f0dc872d77d0",
+  "revision_rounds_used": 0,
+  "impact": {
+    "changed_claim_ids": [],
+    "impacted_sentence_ids": [],
+    "impacted_beat_ids": [],
+    "impacted_hook_or_title_ids": [],
+    "invalidated_decision_ids": [],
+    "preserved_decision_ids": [],
+    "preserved_locked_sentence_ids": [],
+    "locked_conflicts": []
+  }
+}

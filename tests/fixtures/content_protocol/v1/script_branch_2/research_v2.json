@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "research_revision": 2,
+  "collected_at_utc": "2026-12-26T00:00:00Z",
+  "sources": [
+    {
+      "source_id": "SRC1",
+      "title": "Signal Calibration Lab Note #1 — Baseline Reading",
+      "url": "https://example.invalid/signal/lab-note-1",
+      "published_at": "2026-12-20",
+      "verified": true,
+      "excerpt": "Signal Calibration Lab Note #1 (2026-12-20): Under baseline ambient condition A (20C, fixed scale), first reading = 42.0 ms.",
+      "content_sha256": "673d6406a8e71da37ef867596f9134cab9b8bf87c774c4ca500ba18ec9d4bce5"
+    },
+    {
+      "source_id": "SRC2",
+      "title": "Signal Calibration Lab Note #2 — Condition B Reading (Corrected)",
+      "url": "https://example.invalid/signal/lab-note-2",
+      "published_at": "2026-12-22",
+      "verified": true,
+      "excerpt": "Signal Calibration Lab Note #2-rev2 (2026-12-22): Corrected calibration log under single-variable condition B (same scale): second reading = 64.5 ms.",
+      "content_sha256": "dfd654d126496842fb24162062cf0faeaa8795141d436ef0ca73a8c0ef5cdb2d"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "C1",
+      "version": 1,
+      "statement": "第一次读数为 42.0 ms",
+      "metric": "first_reading",
+      "value": 42.0,
+      "unit": "ms",
+      "status": "verified",
+      "source_ids": [
+        "SRC1"
+      ]
+    },
+    {
+      "claim_id": "C2",
+      "version": 2,
+      "statement": "第二次读数为 64.5 ms",
+      "metric": "second_reading",
+      "value": 64.5,
+      "unit": "ms",
+      "status": "verified",
+      "source_ids": [
+        "SRC2"
+      ]
+    }
+  ],
+  "evidence_links": [
+    {
+      "link_id": "EL_C1_SRC1_v1",
+      "claim_id": "C1",
+      "claim_version": 1,
+      "source_id": "SRC1",
+      "source_content_sha256": "673d6406a8e71da37ef867596f9134cab9b8bf87c774c4ca500ba18ec9d4bce5",
+      "locator": "table-1:row-1",
+      "relation": "supports",
+      "verified": true,
+      "verified_at_utc": "2026-12-26T00:00:00Z"
+    },
+    {
+      "link_id": "EL_C2_SRC2_v2",
+      "claim_id": "C2",
+      "claim_version": 2,
+      "source_id": "SRC2",
+      "source_content_sha256": "dfd654d126496842fb24162062cf0faeaa8795141d436ef0ca73a8c0ef5cdb2d",
+      "locator": "table-1:row-2-corrected",
+      "relation": "supports",
+      "verified": true,
+      "verified_at_utc": "2026-12-26T00:00:00Z"
+    }
+  ],
+  "chain_reference": {
+    "C1": [
+      "S1",
+      "B1",
+      "H1"
+    ],
+    "C2": [
+      "S2",
+      "B2",
+      "H2"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Maker 工作区 Agent 执行铁律（双机分工：Mac `maker1` + Windows `maker2`）
 
-> **每次新开会话操作本仓库视频制作任务前，必须先遵守本文件约定。**
+> **每次执行视频任务先读本文件及[视频制作规则与验收标准](docs/video_production_standard.md)。** 2026-12-18 更新。按用户要求的阶段交付，不把技术试单当作正式制作。
 
 ## 一、核心硬件分工红线（禁止在 Mac 上跑长视频渲染！）
 
@@ -8,10 +8,10 @@
 
 1. **MacBook（`maker1`：总控大脑 + 创意导演台）—— 只做轻算力与 AI/Agent 决策**
    - ✅ 允许在 Mac 执行：
-     - 选题、去 AI 味口播稿、分镜设计；
-     - Audio-First 配音合成（优先 MiniMax `speech-2.8-hd` API，无 Key 兜底 `edge-tts`）与 SFX/BGM 混音；
-     - 编写自包含 HTML/Canvas/SVG 动效场景（全部使用相对路径，严禁硬编码 `/Users/` 或 `C:\`）；
-     - **Layer 1 极速自检**：`maker1 audit <bundle_dir>`（DOM 硬检 + 关键帧静帧拼图，耗时 <15 秒）；
+     - 选题、去 AI 味口播稿、导演包、分镜审阅、预算与选片、ffprobe 轻量分析和剪辑表编译；
+     - Audio-First 配音合成使用项目配置的 MiniMax `speech-2.8-hd` API，与 SFX/BGM 混音。若 API 配置缺失或请求失败，先修复 MiniMax 配置或连接。
+     - 编写自包含 HTML/Canvas/SVG 动效场景与 **Three.js 3D 场景**（全部使用相对路径，严禁硬编码 `/Users/` 或 `C:\`；3D 场景使用 `maker1 init-three <bundle_dir>` 注入离线 `vendor/maker-three.bundle.js`，详见 [Three.js 3D 管线规范](docs/threejs_pipeline.md)）；
+     - **Layer 1 极速自检**：`maker1 audit <bundle_dir>`（DOM 硬检 + Three.js WebGL 上下文/防黑屏/跳跃帧确定性硬检与代表静帧）；
      - 打包并推送工单给 Windows：`maker1 push-git`（Gitee 共享总线）或 `maker1 submit`（HTTP 直连 `maker2`）；
      - 拉回 12 宫格 Contact Sheet 与 `qa_report.json` 做视觉终审。
    - ❌ **严禁在 Mac 上执行（除非用户明确要求“就在本机 Mac 渲染”）**：
@@ -20,7 +20,7 @@
      - 不使用本地模型生图（底板由上游提供或外部 API 生成）。
 
 2. **Windows 台式机（`maker2`：i7-14600KF + RTX 4060 纯硬件渲染服务器）—— 包圆全部像素计算**
-   - 负责：14600KF 多进程分片截帧（`workers=4..6`）+ 无损透明层（`alpha_codec="qtrle"`）+ RTX 4060 `h264_nvenc` 叠合/转场/电影调色颗粒/音画封装 + 分幕 SHA-256 缓存 + 12 宫格 Contact Sheet 与质检。
+   - 负责视频解码、裁切、画幅适配、拼接、动态预演与终片。使用 14600KF 多进程分片截帧（`workers=4..6`）+ RTX 4060 硬件 WebGL2 3D 渲染（Three.js 幕自动按 `preview`/`final` 注入画质档位，终片开启 4x MSAA + 2048 软阴影 + ACES + Bloom，并受 `MAKER2_THREE_MAX_WORKERS` / `MAKER2_THREE_PARALLEL_ACTS` 显存保护）+ 无损透明层（`alpha_codec="qtrle"`）+ RTX 4060 `h264_nvenc` 叠合/转场/电影调色颗粒/音画封装 + 分幕 SHA-256 缓存 + 12 宫格 Contact Sheet 与质检。
 
 ---
 
@@ -29,31 +29,38 @@
 - **Gitee 共享工单仓库**：`https://gitee.com/guanyue-li/makerjobs`
 - **Mac 本地默认克隆目录**：`~/Desktop/makerjobs`（若不存在先提示或 `git clone`）
 
-### 标准 4 步执行流（Mac 端 Agent 必循）
+### 新项目按导演流程执行
 
-1. **构建标准相对路径工单目录**（符合 `maker.protocol.render_bundle.RenderManifest`）：
-   ```text
-   <bundle_dir>/
-   ├── render_manifest.json    # 纯相对路径，render_mode="preview" 或 "final"，encoder="auto"
-   ├── scenes/*.html           # 确定性 window.seekFrame(frame, fps, props)
-   ├── plates/*.png            # 可选电影底板
-   └── audio/master.m4a        # Audio-First -14 LUFS 主音轨
-   ```
-2. **Mac 端跑 Layer 1 硬检与静帧自检（必须通过）**：
-   ```bash
-   .venv/bin/maker1 audit <bundle_dir>
-   ```
-   确认 `dom_overflow=False`、`safe_zone_violation=False`、查看静帧拼图确认 0 叠字/0 穿帮。
-3. **一键推送工单给 Windows `maker2` 渲染（绝不在 Mac 渲全片）**：
-   ```bash
-   .venv/bin/maker1 push-git <bundle_dir> --repo ~/Desktop/makerjobs --mode final
-   ```
-   *(若 Windows 已启动 `maker2 serve` 且已知 `MAKER2_URL`，也可用 `.venv/bin/maker1 submit <bundle_dir> --server <URL> --mode final --pull-dir ./out` 直连推送。)*
-4. **Windows 渲完后，Mac 拉回审片**：
-   ```bash
-   .venv/bin/maker1 pull-git <job_slug> --repo ~/Desktop/makerjobs
-   ```
-   查看 `~/Desktop/makerjobs/results/<job_slug>/` 下的 12 宫格 Contact Sheet 与 `qa_report.json`；终片 `.mp4` 保留在 Windows 本地 `local_outputs/<job_slug>/`（`.gitignore` 已屏蔽大视频防止触发 Gitee 100MB 限制）。
+1. 从简报、受众、定稿、证据与授权、预算、风格和配音时间轴开始。允许估时草案。正式分镜先核对真实配音和字幕，时间用全局整数帧 `[start,end)`。
+2. `maker1 direct` 生成 Agent 请求，同命令带 `--response` 导入结构化创作结果。先做全片叙事地图、候选方案与选镜理由。用户决定风格、生成和终审。保留人工锁定项，禁止编造证据、代替用户批准或将未观察内容标作已审。
+3. `maker1 review-plan` 查看分镜、风险与修复路径。导入审阅决定，处理退回与复验，技术错误阻断正式导出。用 `export-tasks` 仅导出已选方案，复用同一任务号，预算不足给替代或标缺口。原件放 `incoming/<task_id>/`，用 `scan-takes` 分析，显式选片。
+4. 先验证风险最高的段落。V1 继续支持纯 HTML 与静图。V2 视频剪辑表使用 `edit.json`，一幕可含多镜，1 倍速硬切，透明叠层、主音轨和 `media/<sha256>.<容器>` 均在本地完整工单内。正式交接前确认 Windows 具备对应读取能力。
+
+### Mac 预演与终片交接
+
+下例为 V2。按实际项目替换变量，若已核对库存，编译时继续传 `--assets`。V1 从已有工单执行 audit。各阶段分开运行。
+
+```bash
+M=.venv/bin/maker1
+D=output/my_project/director
+J=my_job_slug
+B="$D/bundles/$J"
+R=~/Desktop/makerjobs
+"$M" compile-video "$D" --mode preview
+"$M" audit "$B"
+```
+
+确认 `ok=true`、`dom_overflow=False`、`safe_zone_violation=False`、`failed_fonts=[]` 和 0 绝对路径，查看代表静帧确认无叠字。独立同步选中媒体到 Windows 工单库的 `media/` 或 `MAKER2_MEDIA_LIBRARY` 下的 `media/`。Git 仅传小资源。若媒体尚未到达，明确交接状态为等待媒体。
+
+```bash
+"$M" push-git "$B" --repo "$R" --mode preview
+# Windows 回传后
+"$M" pull-git "$J" --repo "$R"
+```
+
+若已知 `MAKER2_URL` 且服务端已启动，也可用 `"$M" submit "$B" --server "$MAKER2_URL" --mode preview --pull-dir ./out` 直连。按实报告传输方式。
+
+核对同版工单哈希、QA、12 宫格、首尾和切点帧，并检查实际有声预演。旧结果、静帧或自动化通过不能替代动态审片。预演通过后保存记录，逐段确认 `approved=true`。V2 使用 `"$M" compile-video "$D" --mode final` 重新编译，V1 准备终片清单。两者都须重新 audit、以 `--mode final` 推送和拉回复核。不得直接把预演改为终片。
 
 ---
 
@@ -63,36 +70,37 @@
 
 ### 1. Mac 端 `maker1` Agent 交出前必做检查（Hand-off Out）
 
-在把任务交接给 Windows `maker2` 前，Mac Agent 必须完成并向用户输出以下 4 项交接信息：
+每次交接向用户输出以下 4 项信息。未成功的步骤明确标注，HTTP 直连时提供实际任务 ID 和状态。
 1. 确认已通过 `.venv/bin/maker1 audit <bundle_dir>`（`dom_overflow=False`、`safe_zone_violation=False`、`failed_fonts=[]`）且 0 绝对路径；
 2. 已执行 `.venv/bin/maker1 push-git <bundle_dir> --repo ~/Desktop/makerjobs --mode <preview|final>` 将工单（含 `render_manifest.json`、`HANDOFF.md`、`job_trigger.json`）成功推送到 `https://gitee.com/guanyue-li/makerjobs`；
 3. 向用户提供明确的 **交接摘要**：
    - `job_slug` 与 `bundle_sha256` 前 8 位；
    - `render_mode`（`preview` 或 `final`）、幕数与总帧数；
-   - 预期产物路径（Gitee `results/<job_slug>/` 与 Windows 本地 `D:\makerjobs\local_outputs\<job_slug>\`）；
+   - 预期产物路径（Gitee `results/<job_slug>/` 与 Windows 实际工单根目录下的 `local_outputs/<job_slug>/`，另报 V2 媒体同步情况）；
 4. 附上一句可直接复制发给 Windows `maker2` Agent 的标准指令：
-   > “请按 `AGENTS.md` 执行 `maker2` 渲染交接：拉取 `D:\makerjobs` 最新工单 `<job_slug>`，用本机 14600KF + RTX 4060 完成渲染并将 Contact Sheet 与 `qa_report.json` 推回 Gitee。”
+   > “请按 `AGENTS.md` 执行 `maker2` 渲染交接：拉取实际工单库中的 `<job_slug>`，核对工单版本、模式与媒体 SHA-256，用本机 14600KF + RTX 4060 完成渲染并将 Contact Sheet 与 `qa_report.json` 推回 Gitee。”
 
 ### 2. Windows 端 `maker2` Agent 接手与回传规范（Hand-off In & Return）
 
 当会话运行在 **Windows（i7-14600KF + RTX 4060）** 时，Agent 自动以 **`maker2` 纯硬件算力执行端** 身份工作：
 - **接手前先确认环境**：首次运行先执行 `.\.venv\Scripts\maker2.exe doctor`，确认 `preferred_h264: h264_nvenc` 与 `playwright_installed: true`。
+- **识别实际目录**。下例用最近回传的 `D:\render_studio\makerjobs`，若本机克隆在 `D:\makerjobs` 则使用该目录。核对 V2 工单摘要和媒体 SHA-256，在独立目录组装。缺件等待、补齐重试，错哈希拒渲。禁止擅自换源、改入点或降帧。测试替身单独记录。
 - **执行渲染（二选一）**：
   - **单次交接执行（推荐给 Windows Agent）**：
     ```powershell
-    .\.venv\Scripts\maker2.exe watch-git D:\makerjobs --once
+    .\.venv\Scripts\maker2.exe watch-git D:\render_studio\makerjobs --once
     ```
   - **常驻自动监听模式（无需人工发消息）**：
     ```powershell
-    .\.venv\Scripts\maker2.exe watch-git D:\makerjobs --poll-sec 20
+    .\.venv\Scripts\maker2.exe watch-git D:\render_studio\makerjobs --poll-sec 20
     ```
   - *(或直接局域网/Tailscale 启动 HTTP 算力服：`.\.venv\Scripts\maker2.exe serve --host 0.0.0.0 --port 8090`)*
 - **Windows 端硬约束**：
   - ❌ 严禁擅自改动口播文案、分镜审美或把大体积 `.mp4/.mov/.wav` 强行提交进 Git；
   - ✅ 若单幕报错（如编码器参数/临时锁文件），可查看日志自愈重试并保留其余幕的 `act_cache` 缓存；
-  - ✅ 渲染成功后确认 `results/<job_slug>/`（含 `contact_sheet.png`、`cover.png`、`qa_report.json`、`.srt`、`rendered_state.json`）已 `git push` 回 Gitee。
+  - ✅ 渲染成功后确认 `results/<job_slug>/`（含 12 宫格、封面、`qa_report.json`、`rendered_state.json` 和有字幕时的 SRT；切点与缓存验收另附对应帧和分轮报告）已 `git push` 回 Gitee。
 - **回传给用户 / Mac `maker1` 的标准交付摘要**：
   - 实测编码器（如 `nvenc (h264_nvenc)`）、耗时（秒）、分幕缓存命中数（`cache_hits / total_acts`）；
-  - `qa_ok` 与响度（LUFS）结果；
-  - Windows 本地终片绝对路径（`D:\makerjobs\local_outputs\<job_slug>\<job_slug>_final.mp4`，方便直接上传 B 站）；
+  - 实际画幅、fps、帧数、时长、`qa_ok`、响度（LUFS）、是否使用原素材及待复核项；
+  - Windows 实际视频绝对路径，以 `rendered_state.json` 的 `local_mp4_path` 为准，区分 preview 与 final；
   - 提示 Mac 端执行 `.venv/bin/maker1 pull-git <job_slug> --repo ~/Desktop/makerjobs` 拉回 12 宫格审片。

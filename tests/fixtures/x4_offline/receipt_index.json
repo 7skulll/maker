@@ -1,0 +1,29 @@
+{
+  "fixture_only": true,
+  "production_status": "unconfirmed",
+  "receipts": {
+    "mapping_receipt.json": "9d4e85da223758936c8f53d2e873d2cad452e2adba3df26ddae87695bb8d047c",
+    "attribution.json": "098e728e0591455b04100eff0db8e388bb0067742569865f3422f3b587a7f4e8",
+    "duplicate_import.json": "f30a605a011a992804f55f4218681a0c2abb535092f22c5b7e38c24bf90ee37f",
+    "registration.json": "42e47c6ae4645cc92eeb61998b550ee867c18e3d50a0f1e3bd2844c454b74e35",
+    "publication.json": "c56dcf14d9322ec7b5e118f2008f35be685bbbc05837aded89cb81f473eb89e8",
+    "binding.json": "efdd011fe2abdf4a130a2adfda5ea9265486caf0929e00ad1b03560ac0820d23",
+    "checks.json": "3a33da714ac53ab2fd9a051e53ddc2e3eff3196b95a528c3d614974deeefafa1",
+    "draft_receipt.json": "c326d2933ad49d94123a6c8be8fb7f80cccc1287adf4cf9cc2c67b7c3d4f6466",
+    "recon_receipt.json": "9e362a5a2f5bf330ff813fed05f07358e49c5d9ec528e34422035ee6375682aa"
+  },
+  "sources": {
+    "maker/maker/integration/x4.py": "6e038c04087327ad490ad1a6fa5587b1dbf5f0ce816ce555ee1955f0b869d672",
+    "maker/maker/integration/mapping.py": "a6250609f4e590d80371b6b1184d1b1afe37b371c75c4413fc46c60352bde515",
+    "maker/scripts/probe_x4.py": "3f805b224c9f661c2cde7584794beeabe88034572e372de1db22d1c2b6dc7046",
+    "maker/scripts/x4_reviewer_fixture.py": "c75f464bbed324c9a6f26238ed3b9a107a5db044689afd7955dcb50076e702db",
+    "draft/src/planner/store/video_feedback.py": "ddedd65061e941b93d37cd8ceded5e7728db245863a6bd7fab5b0ba753de6e97",
+    "recon1/workbench/analytics/feedback.py": "7eb066ff5cd66464ba2c5a5de6b574103993b1fed00e6e2c2f563d76f03682ac",
+    "reviewer/feedback/service.py": "8474af61d6c8782da66692bda47555d498faf144c95254b52c01d354ae68bd9c",
+    "reviewer/mappings/service.py": "5e1453c3f8af476ffe24e6dd6c8ff6f1bf8a8db23354ba221d33e112c0af6898",
+    "reviewer/ingest/service.py": "f579a6829c28fd1adbb5ba3a04121a80dc0e3bc301e7bbbf70c283da18c064b7",
+    "reviewer/scripts/x4_draft_consumer.py": "d911af1d1fa5e21fb54acab2fe6a34936cd355d3b0c6b97d906ccd1d9bb886ac",
+    "reviewer/scripts/x4_maker_producer.py": "e1e55bb4714bba19efbb964f3c0a76d272d60b3933b371a6452530a6124cd312",
+    "reviewer/scripts/x4_recon_consumer.py": "a70084a80a21dae297874e8f1540a1363e37209c20165a6ad69e84938d53547f"
+  }
+}

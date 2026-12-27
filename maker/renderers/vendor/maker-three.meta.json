@@ -1,0 +1,22 @@
+{
+  "bundle_file": "maker-three.bundle.js",
+  "sdk_version": "1.0.0",
+  "three_version": "0.188.0",
+  "format": "iife",
+  "globals": [
+    "window.THREE",
+    "window.MakerThree"
+  ],
+  "addons": [
+    "RoomEnvironment",
+    "RoundedBoxGeometry",
+    "GLTFLoader",
+    "EffectComposer",
+    "RenderPass",
+    "UnrealBloomPass",
+    "OutputPass",
+    "SMAAPass"
+  ],
+  "size_bytes": 898706,
+  "sha256": "5f278798012a20ff61b79e3d2775db881189b1f2ba25236f79708419d9460a96"
+}

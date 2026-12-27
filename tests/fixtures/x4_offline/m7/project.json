@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "stage": "final",
+  "profile_id": "knowledge_video",
+  "parent_sha256": "6fdc98528feb743bb2131e1b853d63bce42b76a4323097726948dec12e1d8362",
+  "artifacts": [
+    {
+      "sha256": "095f41e371c259474d95b81f62644094d862022f4f3c8f09f8252c2be191a991",
+      "id": "timeline_3",
+      "kind": "timeline_mapping",
+      "path": "render/3/timeline_mapping.json",
+      "depends_on": [
+        "script",
+        "beats"
+      ]
+    },
+    {
+      "sha256": "ca903058f150f51b95b9865c48106e209af2b4d26557cc9edf7b416b331ef070",
+      "id": "research_1",
+      "kind": "research",
+      "path": "research.json",
+      "depends_on": []
+    },
+    {
+      "sha256": "3c66e9c29d3183da3fe6e24149dc5af20474c1314cbbd4bc18fe234c7ee57029",
+      "id": "draft_payload_video_1",
+      "kind": "draft_payload",
+      "path": "draft_payload_video.json",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "sha256": "0d8a615f06a4a6611a8d46e0d6373c0b4dc47b14e7c72504386a163a7a2c13c5",
+      "id": "script",
+      "kind": "script",
+      "path": "script.json",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "sha256": "18163716e471a23c8fee5e63569647215fd50f4500f61cf4c6c7916b77a733e0",
+      "id": "beats",
+      "kind": "beats",
+      "path": "beats.json",
+      "depends_on": [
+        "script"
+      ]
+    },
+    {
+      "sha256": "a83a83d06536f2518f8a912cc2ebf1b9f8b12c1bff59c22a731061b14d616998",
+      "id": "script_markdown",
+      "kind": "script_markdown",
+      "path": "script_full.md",
+      "depends_on": [
+        "script"
+      ]
+    },
+    {
+      "sha256": "8af89bc04f3bcf6988183aba52948929bcf11d8092dd0647562e58049d8bd1af",
+      "id": "director_input",
+      "kind": "director_input",
+      "path": "director_input.json",
+      "depends_on": [
+        "script",
+        "beats"
+      ]
+    }
+  ],
+  "decisions": [],
+  "status": "draft",
+  "gaps": [],
+  "revision": 3
+}

@@ -1,0 +1,16 @@
+{
+  "beats": [
+    {
+      "beat_id": "B1",
+      "sentence_ids": [
+        "S1"
+      ]
+    },
+    {
+      "beat_id": "B2",
+      "sentence_ids": [
+        "S2"
+      ]
+    }
+  ]
+}

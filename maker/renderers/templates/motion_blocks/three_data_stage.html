@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>three_data_stage</title>
+<style>
+{{ theme_css | safe }}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: #070b13;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  color: #f1f5f9;
+}
+#webgl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.hud-header {
+  position: fixed;
+  left: 6.5%;
+  top: 7.5%;
+  max-width: 58%;
+  pointer-events: none;
+  z-index: 10;
+}
+.hud-kicker {
+  font-size: clamp(11px, 1.15vw, 18px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.hud-title {
+  font-size: clamp(22px, 3.1vw, 52px);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.55);
+}
+.hud-subtitle {
+  margin-top: 8px;
+  font-size: clamp(12px, 1.35vw, 22px);
+  color: rgba(203, 213, 225, 0.84);
+  line-height: 1.4;
+}
+#callout-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.callout {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.callout-value {
+  font-size: clamp(14px, 1.8vw, 30px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f8fafc;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.72);
+}
+.callout-value.accent {
+  color: #fbbf24;
+}
+.callout-label {
+  font-size: clamp(10px, 1.05vw, 17px);
+  color: rgba(226, 232, 240, 0.85);
+  margin-top: 2px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+</style>
+</head>
+<body>
+<canvas id="webgl-canvas"></canvas>
+<div class="hud-header" id="hud-header" data-safe-zone="true" data-overflow-check="true">
+  <div class="hud-kicker" id="hud-kicker"></div>
+  <div class="hud-title" id="hud-title"></div>
+  <div class="hud-subtitle" id="hud-subtitle"></div>
+</div>
+<div id="callout-layer"></div>
+
+<script src="{{ vendor_script_path }}"></script>
+<script>
+(function () {
+  const CFG = {{ config_json | safe }};
+  const props0 = CFG.props || {};
+  const W = window.innerWidth || CFG.width || 1920;
+  const H = window.innerHeight || CFG.height || 1080;
+  const CFG_FPS = Math.max(1, CFG.fps || 30);
+  const TOTAL_SEC = Math.max(0.1, (CFG.duration_frames || 90) / CFG_FPS);
+
+  const MT = window.MakerThree;
+  const THREE = MT.THREE;
+  const { RoundedBoxGeometry } = MT.addons;
+
+  const canvas = document.getElementById("webgl-canvas");
+  const stage = MT.createStage({
+    canvas,
+    width: W,
+    height: H,
+    transparent: false,
+    background: 0x070b13,
+    fogColor: 0x070b13,
+    fogDensity: 0.036,
+    fov: 38,
+    props: props0,
+  });
+
+  // Set HUD text
+  document.getElementById("hud-kicker").textContent = props0.kicker || "3D CINEMATIC DATA STAGE";
+  document.getElementById("hud-title").textContent = props0.title || "算力与资本结构演进";
+  document.getElementById("hud-subtitle").textContent = props0.subtitle || "PBR 光影 + 2D 矢量标注协同";
+
+  // Architectural dark matte floor + subtle precision grid
+  const floorGeo = new THREE.PlaneGeometry(48, 48);
+  const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x050810,
+    roughness: 0.42,
+    metalness: 0.38,
+  });
+  const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = 0;
+  floor.receiveShadow = true;
+  stage.scene.add(floor);
+
+  const grid = new THREE.GridHelper(32, 32, 0x1b365d, 0x0f1c30);
+  grid.position.y = 0.005;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.42;
+  stage.scene.add(grid);
+
+  // Build beveled 3D metric monoliths
+  const rawBars = Array.isArray(props0.bars) && props0.bars.length
+    ? props0.bars
+    : [
+        { label: "2023", value: 42, unit: "B", accent: false },
+        { label: "2024", value: 78, unit: "B", accent: false },
+        { label: "2025", value: 145, unit: "B", accent: false },
+        { label: "2026", value: 230, unit: "B", accent: true },
+      ];
+  const maxVal = Math.max(1, ...rawBars.map((b) => Number(b.value) || 0));
+  const spacing = 2.05;
+  const startX = -((rawBars.length - 1) * spacing) / 2;
+
+  const barItems = [];
+  const calloutLayer = document.getElementById("callout-layer");
+
+  rawBars.forEach((b, idx) => {
+    const targetH = Math.max(0.45, ((Number(b.value) || 0) / maxVal) * 3.05);
+    const x = startX + idx * spacing;
+
+    const geo = new RoundedBoxGeometry(1.10, 1.0, 1.10, 4, 0.08);
+    const isAccent = Boolean(b.accent);
+    const mat = new THREE.MeshStandardMaterial({
+      color: isAccent ? 0xd97706 : 0x1d4ed8,
+      roughness: isAccent ? 0.24 : 0.30,
+      metalness: isAccent ? 0.68 : 0.58,
+      emissive: isAccent ? 0x451a03 : 0x0a1c3d,
+      emissiveIntensity: isAccent ? 0.40 : 0.24,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, 0.5, 0);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    stage.scene.add(mesh);
+
+    // Subtle luminous cap strip for cinematic rim catch without blowing out bloom
+    const capGeo = new RoundedBoxGeometry(1.14, 0.055, 1.14, 2, 0.02);
+    const capMat = new THREE.MeshStandardMaterial({
+      color: isAccent ? 0xfde68a : 0xbae6fd,
+      emissive: isAccent ? 0xf59e0b : 0x38bdf8,
+      emissiveIntensity: isAccent ? 1.05 : 0.78,
+      roughness: 0.16,
+      metalness: 0.22,
+    });
+    const cap = new THREE.Mesh(capGeo, capMat);
+    cap.position.set(x, 1.0, 0);
+    stage.scene.add(cap);
+
+    // Crisp 2D DOM callout projected from 3D bar top
+    const el = document.createElement("div");
+    el.className = "callout";
+    el.dataset.safeZone = "true";
+    const valEl = document.createElement("div");
+    valEl.className = "callout-value" + (isAccent ? " accent" : "");
+    const lblEl = document.createElement("div");
+    lblEl.className = "callout-label";
+    lblEl.textContent = b.label || "";
+    el.appendChild(valEl);
+    el.appendChild(lblEl);
+    calloutLayer.appendChild(el);
+
+    barItems.push({
+      spec: b,
+      idx,
+      x,
+      targetH,
+      mesh,
+      cap,
+      el,
+      valEl,
+    });
+  });
+
+  // Deterministic atmospheric micro-particles (scaled by quality.particleScale)
+  const rng = MT.mulberry32(props0.seed || 20261226);
+  const maxParticles = 240;
+  const basePos = new Float32Array(maxParticles * 3);
+  for (let i = 0; i < maxParticles; i++) {
+    basePos[i * 3] = (rng() - 0.5) * 18;
+    basePos[i * 3 + 1] = 0.4 + rng() * 6.2;
+    basePos[i * 3 + 2] = (rng() - 0.5) * 14;
+  }
+  const particleGeo = new THREE.BufferGeometry();
+  particleGeo.setAttribute("position", new THREE.BufferAttribute(basePos.slice(), 3));
+  const particleMat = new THREE.PointsMaterial({
+    color: 0x7dd3fc,
+    size: 0.055,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+  });
+  const particles = new THREE.Points(particleGeo, particleMat);
+  stage.scene.add(particles);
+
+  const defaultCamKeyframes = [
+    { time_sec: 0, pos: [-3.8, 4.6, 10.8], target: [0, 1.35, 0], fov: 40 },
+    { time_sec: TOTAL_SEC * 0.55, pos: [0.6, 3.9, 9.8], target: [0.35, 1.50, 0], fov: 38, ease: "inOutCubic" },
+    { time_sec: TOTAL_SEC, pos: [3.1, 3.6, 9.4], target: [0.55, 1.55, 0], fov: 36, ease: "inOutCubic" },
+  ];
+
+  const headerEl = document.getElementById("hud-header");
+
+  window.seekFrame = function seekFrame(frame, fps, runtimeProps) {
+    const p = Object.assign({}, props0, runtimeProps || {});
+    const q = stage.applyQuality(p);
+
+    const f = Math.max(0, Number(frame) || 0);
+    const fpsVal = Math.max(1, Number(fps) || 30);
+    const tSec = f / fpsVal;
+
+    // 1. Deterministic 3D camera orbit
+    const camKeyframes = Array.isArray(p.camera_3d_keyframes) && p.camera_3d_keyframes.length
+      ? p.camera_3d_keyframes
+      : defaultCamKeyframes;
+    const camState = MT.sampleCamera3D(camKeyframes, f, fpsVal);
+    stage.applyCamera(camState);
+
+    // 2. Deterministic HUD entrance
+    const hudT = MT.ease.outCubic(MT.clamp(f / Math.max(1, Math.round(fpsVal * 0.45)), 0, 1));
+    headerEl.style.opacity = String(hudT);
+    headerEl.style.transform = `translate3d(0, ${(1 - hudT) * 14}px, 0)`;
+
+    // 3. Deterministic bar growth + 2D screen projection
+    const activeCount = Math.max(20, Math.round(maxParticles * (q.particleScale || 1)));
+    particleGeo.setDrawRange(0, activeCount);
+    const posAttr = particleGeo.getAttribute("position");
+    for (let i = 0; i < activeCount; i++) {
+      posAttr.array[i * 3 + 1] = basePos[i * 3 + 1] + Math.sin(tSec * 0.8 + i * 0.7) * 0.14;
+    }
+    posAttr.needsUpdate = true;
+
+    const enterSpan = Math.max(6, Math.round(fpsVal * 0.55));
+    const stagger = Math.max(2, Math.round(fpsVal * 0.12));
+
+    barItems.forEach((item) => {
+      const localT = MT.ease.outExpo(MT.clamp((f - item.idx * stagger) / enterSpan, 0, 1));
+      const h = Math.max(0.08, item.targetH * localT);
+      item.mesh.scale.set(1, h, 1);
+      item.mesh.position.y = h * 0.5;
+      item.cap.position.y = h + 0.035;
+
+      // Project top of bar to 2D viewport for razor-sharp HTML typography
+      const screen = stage.project([item.x, h + 0.36, 0]);
+      const marginX = W * 0.09;
+      const marginY = H * 0.08;
+      const sx = MT.clamp(screen.x, marginX, W - marginX);
+      const sy = MT.clamp(screen.y, marginY + 44, H - marginY);
+      item.el.style.left = `${sx.toFixed(1)}px`;
+      item.el.style.top = `${sy.toFixed(1)}px`;
+      item.el.style.opacity = screen.visible ? String(MT.clamp(localT * 1.15, 0, 1)) : "0";
+      const valNow = Math.round((Number(item.spec.value) || 0) * localT);
+      const prefix = item.spec.prefix || "";
+      const unit = item.spec.unit || "";
+      item.valEl.textContent = `${prefix}${valNow}${unit}`;
+    });
+
+    stage.render(f);
+  };
+
+  window.seekFrame(0, CFG.fps || 30, props0);
+})();
+</script>
+</body>
+</html>

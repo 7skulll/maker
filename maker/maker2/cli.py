@@ -13,17 +13,23 @@ import uvicorn
 
 from libs.media_kit import detect_hw_encoders
 
+from maker.adapters.jianying_cli import jianying_app
 from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
 from maker.maker2.git_sync import process_git_jobs_once, watch_git_repo
 from maker.maker2.server import create_maker2_app
 
 app = typer.Typer(help="Maker2 (Windows GPU/CPU): hardware render server, local bundle renderer, and GPU doctor.")
+app.add_typer(jianying_app, name="jianying")
 
 
 @app.command()
-def doctor() -> None:
-    """Verify local GPU NVENC/VideoToolbox hardware encoders, FFmpeg, Playwright, and CPU core count."""
+def doctor(
+    probe_webgl: bool = typer.Option(True, "--probe-webgl/--no-probe-webgl", help="Probe Chromium WebGL2 GPU backend"),
+) -> None:
+    """Verify local GPU NVENC/VideoToolbox hardware encoders, FFmpeg, Playwright, WebGL2 GPU, and Three.js runtime."""
+    from maker.renderers.three_runtime import get_three_runtime_info, probe_chromium_webgl
+
     settings = Maker2Settings()
     hw = detect_hw_encoders(ffmpeg_bin=settings.ffmpeg_bin, probe_hardware=True, refresh=True)
     playwright_ok = False
@@ -32,12 +38,19 @@ def doctor() -> None:
         playwright_ok = True
     except ImportError:
         playwright_ok = False
-    report = {
+    webgl_backend = settings.three_webgl_backend or ("hardware" if settings.gpu_browser else "auto")
+    report: dict[str, object] = {
         "cpu_count": os.cpu_count() or 1,
         "recommended_workers": settings.default_workers,
+        "three_max_workers": settings.three_max_workers,
+        "three_parallel_acts": settings.three_parallel_acts,
+        "gpu_browser": settings.gpu_browser,
         "playwright_installed": playwright_ok,
+        "three_runtime": get_three_runtime_info(),
         "hw_encoders": hw,
     }
+    if probe_webgl and playwright_ok:
+        report["chromium_webgl"] = probe_chromium_webgl(webgl_backend)  # type: ignore[arg-type]
     typer.echo(json.dumps(report, ensure_ascii=False, indent=2))
 
 
@@ -68,6 +81,16 @@ def render_local(
     mode: str | None = typer.Option(None, "--mode", help="Override render_mode: preview | final"),
     encoder: str | None = typer.Option(None, "--encoder", help="Override encoder: auto | nvenc | cpu"),
     workers: int | None = typer.Option(None, "--workers", help="Override Chromium shard worker count"),
+    export_acts: bool = typer.Option(
+        False,
+        "--export-acts",
+        help="Also save per-act rendered MP4s + master audio + acts_manifest.json for Jianying/NLE editing",
+    ),
+    jianying_plan: bool = typer.Option(
+        False,
+        "--jianying-plan",
+        help="After rendering, generate an offline Jianying official MCP plan from the rendered outputs",
+    ),
     data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Cache directory"),
 ) -> None:
     """Directly render a handoff bundle directory or .zip on this Windows machine (ideal for Windows Agent handoff)."""
@@ -85,6 +108,7 @@ def render_local(
                 render_mode_override=mode,
                 encoder_override=encoder,
                 workers_override=workers,
+                export_acts=export_acts or None,
                 on_progress=lambda st, pct, act, hits: typer.echo(
                     f"  [{st}] {pct:5.1f}% | act={act or '-'} | cache_hits={hits}"
                 ),
@@ -96,6 +120,7 @@ def render_local(
             render_mode_override=mode,
             encoder_override=encoder,
             workers_override=workers,
+            export_acts=export_acts or None,
             on_progress=lambda st, pct, act, hits: typer.echo(
                 f"  [{st}] {pct:5.1f}% | act={act or '-'} | cache_hits={hits}"
             ),
@@ -104,6 +129,13 @@ def render_local(
     typer.echo(json.dumps(res.qa_summary, ensure_ascii=False, indent=2))
     typer.echo(f"Final MP4: {res.mp4_path}")
     typer.echo(f"Contact Sheet: {res.contact_sheet_path}")
+    if res.artifacts.get("acts_manifest"):
+        typer.echo(f"Acts Manifest: {res.artifacts['acts_manifest']}")
+    if jianying_plan:
+        from maker.adapters.jianying_mcp import build_jianying_plan
+
+        _, jy_plan_path = build_jianying_plan(Path(out).resolve())
+        typer.echo(f"Jianying MCP Plan: {jy_plan_path}")
 
 
 @app.command("watch-git")
@@ -115,6 +147,16 @@ def watch_git(
     no_sync: bool = typer.Option(False, "--no-sync", help="Skip git pull/push (local test mode)"),
     encoder: str | None = typer.Option(None, "--encoder", help="Override encoder: auto | nvenc | cpu"),
     workers: int | None = typer.Option(None, "--workers", help="Override Chromium shard worker count"),
+    export_acts: bool = typer.Option(
+        False,
+        "--export-acts",
+        help="Also save per-act rendered MP4s locally for Jianying MCP post-editing (not pushed to Git)",
+    ),
+    jianying_plan: bool = typer.Option(
+        False,
+        "--jianying-plan",
+        help="After each render, generate an offline Jianying MCP plan alongside local_outputs/<job_slug>/",
+    ),
     data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Cache directory"),
 ) -> None:
     """Watch shared Gitee/GitHub makerjobs repo, render new jobs on GPU/CPU, and push Contact Sheet + QA back."""
@@ -127,6 +169,8 @@ def watch_git(
             sync_remote=not no_sync,
             encoder_override=encoder,
             workers_override=workers,
+            export_acts=export_acts or None,
+            jianying_plan=jianying_plan,
             on_log=typer.echo,
         )
         typer.echo(json.dumps(results, ensure_ascii=False, indent=2))
@@ -139,5 +183,7 @@ def watch_git(
         sync_remote=not no_sync,
         encoder_override=encoder,
         workers_override=workers,
+        export_acts=export_acts or None,
+        jianying_plan=jianying_plan,
         on_log=typer.echo,
     )

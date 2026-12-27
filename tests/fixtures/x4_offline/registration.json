@@ -1,0 +1,18 @@
+{
+  "platform": "bilibili",
+  "account_id": "knowledge_video",
+  "format": "video",
+  "timezone": "Asia/Shanghai",
+  "traffic_type": "organic",
+  "platform_post_id": "fixture_x4_post",
+  "published_at": "2026-12-08T05:00:00Z",
+  "dimensions": {
+    "topic_domain": "tech"
+  },
+  "mapping_id": "map_84d46039ffde",
+  "handoff_id": "ho_473059aa718c",
+  "production_ref": {
+    "release_revision": 7,
+    "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f"
+  }
+}

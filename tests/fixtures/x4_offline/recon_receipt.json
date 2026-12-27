@@ -1,0 +1,131 @@
+{
+  "cp_package_validations": [
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0001",
+      "valid": true,
+      "stage": "feedback",
+      "revision": 1,
+      "project_sha256": "7eaf8a4aac0d17739c5f6ab61230e45cab78b92a9736d1bee58ecec9db1ed5d5",
+      "artifact_count": 3
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0002",
+      "valid": true,
+      "stage": "feedback",
+      "revision": 2,
+      "project_sha256": "856f9f77e4778fe3bd6dfad02b39d6fcc874aa1919424c772e783f8310938f97",
+      "artifact_count": 3
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0003",
+      "valid": true,
+      "stage": "feedback",
+      "revision": 3,
+      "project_sha256": "63202563bdd810be32316dc709d48dede078e11cf324b11c302f5dc85eb2bf57",
+      "artifact_count": 3
+    },
+    {
+      "package_dir": "reviewer/artifacts/fixture_signal/cp_feedback/rev_0004",
+      "valid": true,
+      "stage": "feedback",
+      "revision": 4,
+      "project_sha256": "6196098b91c5eefbd77ee6815bc02e38c47be07ed70649144e1b6e25c2ed1326",
+      "artifact_count": 3
+    }
+  ],
+  "observations": [
+    {
+      "observation_window": "D1",
+      "maturity_status": "mature",
+      "recorded": true,
+      "deduplicated": false,
+      "scoring_version": "video_shadow/1.0"
+    },
+    {
+      "observation_window": "D7",
+      "maturity_status": "pending_maturity",
+      "recorded": true,
+      "deduplicated": false,
+      "scoring_version": "video_shadow/1.0"
+    }
+  ],
+  "observation_repeat_deduplicated": true,
+  "observation_rows_total": 2,
+  "import_topic": {
+    "imported": true,
+    "created": true,
+    "is_topic_feedback": true,
+    "eligible_for_proposals": true,
+    "approval_status": "exported"
+  },
+  "import_topic_scoring_version": "video_shadow/1.0",
+  "import_topic_repeat_deduplicated": true,
+  "import_narrative": {
+    "is_topic_feedback": false,
+    "eligible_for_proposals": false,
+    "ignored_reason": "non_topic_feedback_excluded_from_topic_tuning: non_topic_feedback:payload.feedback_type=narrative_feedback"
+  },
+  "import_pending": {
+    "is_topic_feedback": false,
+    "eligible_for_proposals": false,
+    "approval_status": "pending"
+  },
+  "proposals_min_group_3": {
+    "proposal_count": 0,
+    "held_back_count": 1,
+    "held_statuses": [
+      "held_insufficient_sample"
+    ],
+    "single_hit_protected_flags": [
+      true
+    ]
+  },
+  "proposals_min_group_1": {
+    "proposal_ready_count": 1,
+    "sample": {
+      "group": {
+        "account_id": "knowledge_video",
+        "topic_domain": "tech",
+        "duration_bucket": "ultra_short(<=35s)",
+        "content_format": "video",
+        "observation_window": "D1",
+        "primary_metric": "impressions_engagement_rate_pct"
+      },
+      "sample_size": 1,
+      "feedback_project_count": 1,
+      "mature_observation_count": 1,
+      "valid_metric_count": 1,
+      "min_group_size": 1,
+      "release_revisions": [
+        7
+      ],
+      "missing_observation_projects": [],
+      "mean_metric": 6.75,
+      "median_metric": 6.75,
+      "weighted_metric": 6.75,
+      "scoring_versions": [
+        "video_shadow/1.0"
+      ],
+      "source_feedback_ids": [
+        "fb_5423059092fe"
+      ],
+      "observation_ids": [
+        "obs_9260fd7cd8bb4f"
+      ],
+      "counterexamples": [],
+      "auto_applied": false,
+      "requires_user_approval": true,
+      "status": "proposal_ready",
+      "single_hit_protected": false,
+      "proposed_action": "propose_weight_adjustment",
+      "reason": "基于 1 个独立项目、1 条匹配成熟观测与 1 条 Reviewer 已审批反馈生成调权提案（需人工批准）"
+    }
+  },
+  "reject_transition": {
+    "approval_status": "rejected",
+    "eligible_for_proposals": false,
+    "stale_replay_ignored": true,
+    "stale_replay_persisted_status": "rejected",
+    "proposal_ready_after_reject": 0
+  }
+}

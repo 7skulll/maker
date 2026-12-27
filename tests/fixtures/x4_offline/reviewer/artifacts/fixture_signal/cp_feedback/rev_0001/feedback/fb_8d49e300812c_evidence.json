@@ -1,0 +1,29 @@
+{
+  "data_version": "dv_6dc248ff159e3ce4",
+  "evidence": [
+    {
+      "comparison_group": null,
+      "drop_interval": {
+        "end_ms": 1500,
+        "start_ms": 500
+      },
+      "evidence_id": "ev_002",
+      "granularity": "fine",
+      "kind": "retention_drop_attribution",
+      "metric": "retention_overlap_ms",
+      "publication_id": "pub_d103c13dae4d",
+      "release_revision": 7,
+      "snapshot_id": null,
+      "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+      "total_interval_union_ms": 1000,
+      "value": 1000
+    }
+  ],
+  "project_id": "fixture_signal",
+  "review_id": "rev_9d86db3ccf33",
+  "review_version": 1,
+  "sample_snapshot_ids": [
+    "snap_46e089bac070",
+    "snap_4ddb22e78ccb"
+  ]
+}

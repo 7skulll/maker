@@ -1,0 +1,139 @@
+{
+  "account_id": "knowledge_video",
+  "approval_status": "exported",
+  "approved_at": "2026-12-26T14:41:41Z",
+  "approved_by": "fixture_x4_only",
+  "confounders": [
+    "platform_distribution_variance",
+    "audience_exit_natural_decay"
+  ],
+  "counterexamples": [
+    "若观众在该区间主动跳转到后续高潮并持续完播，则下跌源于非线性观看习惯而非内容缺陷，不宜直接删剪。",
+    "若同一镜头跨多个粗糙掉点区间重复出现，需按区间并集口径复核而非累加跌幅。"
+  ],
+  "created_at": "2026-12-26T14:41:41Z",
+  "decision_at": null,
+  "decision_seq": 2,
+  "denominator_value": 2000,
+  "draft_artifact_id": null,
+  "evidence_ids": [
+    "ev_002"
+  ],
+  "exported_at": "2026-12-26T14:41:41Z",
+  "feedback_id": "fb_8d49e300812c",
+  "feedback_type": "narrative_feedback",
+  "finding_id": "fnd_02_215f5e66",
+  "handoff_id": "ho_473059aa718c",
+  "mature_observations": 1,
+  "maturity_status": "mature",
+  "metrics": {
+    "comments": 12,
+    "impressions": 2000,
+    "likes": 185,
+    "saves": 18,
+    "shares": 5
+  },
+  "observation_window": "D7",
+  "observed_at": "2026-12-15T07:00:00Z",
+  "platform": "bilibili",
+  "platform_post_id": "fixture_x4_post",
+  "previous_approval_status": "pending",
+  "primary_metric": "impressions_engagement_rate_pct",
+  "production_ref": {
+    "handoff_id": "ho_473059aa718c",
+    "mapping_id": "map_84d46039ffde",
+    "platform": "bilibili",
+    "platform_post_id": "fixture_x4_post",
+    "publication_id": "pub_d103c13dae4d",
+    "release_revision": 7,
+    "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f"
+  },
+  "project_id": "fixture_signal",
+  "published_at": "2026-12-08T05:00:00Z",
+  "recommendation": {
+    "account_id": "knowledge_video",
+    "action": "inspect_pacing",
+    "action_summary": "针对留存跌落区间 [500, 1500]ms 重叠的段落（Beats: B1, B2；镜头: H1, H2）检查信息密度、节奏断点或事实论证跳跃，并在下一版只调整该段。",
+    "applicable_scope": {
+      "account_id": "knowledge_video",
+      "denominator": "impressions",
+      "format": "video",
+      "observation_window": "D7",
+      "platform": "bilibili",
+      "release_revision": 7,
+      "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+      "traffic_type": "organic"
+    },
+    "attribution_targets": {
+      "beat_ids": [
+        "B1",
+        "B2"
+      ],
+      "claim_ids": [
+        "C1",
+        "C2"
+      ],
+      "granularity": "fine",
+      "sentence_ids": [
+        "S1",
+        "S2"
+      ],
+      "shot_ids": [
+        "H1",
+        "H2"
+      ]
+    },
+    "baseline": 11.0,
+    "confounders": [
+      "platform_distribution_variance",
+      "audience_exit_natural_decay"
+    ],
+    "counterexamples": [
+      "若观众在该区间主动跳转到后续高潮并持续完播，则下跌源于非线性观看习惯而非内容缺陷，不宜直接删剪。",
+      "若同一镜头跨多个粗糙掉点区间重复出现，需按区间并集口径复核而非累加跌幅。"
+    ],
+    "denominator": "impressions",
+    "feedback_type": "narrative_feedback",
+    "hypothesis": "缩短或重构留存跌落重叠段落后，对应区间留存跌幅收窄。",
+    "primary_metric": "impressions_engagement_rate_pct",
+    "retention_drop_interval": {
+      "end_ms": 1500,
+      "start_ms": 500
+    },
+    "retest_window": "D7",
+    "summary": "检查留存跌落重叠段落的叙事节奏与主张衔接，做单段落重剪/改写对照。",
+    "target_system": "draft",
+    "uncertainty": {
+      "granularity": "fine",
+      "level": "medium",
+      "reasons": [
+        "样本量较小（n=1），相关关系可能由偶然波动主导",
+        "留存跌点与内容要素存在时间重叠，但重叠相关不等于因果证明"
+      ],
+      "sample_size": 1,
+      "window_mature": true
+    },
+    "variable_to_change": "narrative_pacing_segment:B1,B2"
+  },
+  "rejected_at": null,
+  "retention_drop_interval": {
+    "end_ms": 1500,
+    "start_ms": 500
+  },
+  "retracted_at": null,
+  "review_id": "rev_9d86db3ccf33",
+  "review_version": 1,
+  "sample_size": 2000,
+  "target_system": "draft",
+  "uncertainty": {
+    "granularity": "fine",
+    "level": "medium",
+    "reasons": [
+      "样本量较小（n=1），相关关系可能由偶然波动主导",
+      "留存跌点与内容要素存在时间重叠，但重叠相关不等于因果证明"
+    ],
+    "sample_size": 1,
+    "window_mature": true
+  },
+  "window_mature": true
+}

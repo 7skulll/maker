@@ -1,0 +1,28 @@
+{
+  "sentences": [
+    {
+      "sentence_id": "S1",
+      "text": "第一次读数为 42.0 ms",
+      "kind": "fact",
+      "claim_refs": [
+        {
+          "claim_id": "C1",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "sentence_id": "S2",
+      "text": "第二次读数为 58.0 ms",
+      "kind": "fact",
+      "claim_refs": [
+        {
+          "claim_id": "C2",
+          "version": 1
+        }
+      ]
+    }
+  ],
+  "full_text": "第一次读数为 42.0 ms第二次读数为 58.0 ms",
+  "tts_text": "第一次读数为 42.0 ms第二次读数为 58.0 ms"
+}

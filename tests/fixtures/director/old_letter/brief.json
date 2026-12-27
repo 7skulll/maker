@@ -1,0 +1,37 @@
+{
+  "project_slug": "old_letter_demo",
+  "title": "一封旧信的流转",
+  "brief": "以纪实方式追踪一封 1948 年虚构旧信的邮戳与流转路径，优先展示原件扫描细节，对两处缺失史料明确标注未知，不得编造。",
+  "audience": "历史纪实与档案故事观众",
+  "script": "这封寄自 1948 年秋天的信，信封背面留着两枚模糊邮戳。第一站可以确认在港口邮局转运，但接下来三个月的去向在档案里完全空白。直到次年春天，它才出现在收信人孙辈整理的旧木箱里，中间经手人至今无从考证。",
+  "style_version": "cinematic_science/v1",
+  "fps": 30,
+  "subtitle_path": "subtitles_estimated.srt",
+  "budget": {
+    "generation_budget_usd": 6.0,
+    "allow_diffusion": true,
+    "estimated_spend_usd": 0.0
+  },
+  "available_assets": [
+    {
+      "asset_id": "scan_envelope_front",
+      "kind": "document_scan",
+      "rel_path": "scans/envelope_front_1948.png",
+      "description": "1948年虚构测试信封正面高清扫描件",
+      "license_scope": "fictional_test_fixture",
+      "authenticity_label": "real_evidence"
+    },
+    {
+      "asset_id": "scan_envelope_back_stamps",
+      "kind": "document_scan",
+      "rel_path": "scans/envelope_back_postmarks.png",
+      "description": "信封背面两枚模糊邮戳局部扫描件",
+      "license_scope": "fictional_test_fixture",
+      "authenticity_label": "real_evidence"
+    }
+  ],
+  "evidence_gaps": [
+    "1948年11月至1949年1月期间的转运记录缺失，无法确认中转站。",
+    "旧木箱保存前的中间经手人身份未知，缺少口述或书信佐证。"
+  ]
+}

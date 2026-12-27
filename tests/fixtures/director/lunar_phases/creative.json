@@ -1,0 +1,239 @@
+{
+  "art_direction": "石墨灰底，骨白月面，琥珀色只指示日光。轨道距离、大小与时间压缩，仅示意几何关系。",
+  "deviations": {},
+  "concepts": {
+    "S1": {
+      "chosen": {
+        "approach": "俯视地月系统，画出背日方向的锥形阴影",
+        "comprehension": "沿已有参照观察地影边界",
+        "authenticity": "比例简化图解",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "只放实拍月面延时",
+        "comprehension": "缺失空间参照",
+        "authenticity": "需核拍摄时间",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "用影区位置排除误解",
+      "fallback": "用圆与线段手绘地影边界"
+    },
+    "S2": {
+      "chosen": {
+        "approach": "保留左侧平行光，放大月球",
+        "comprehension": "沿已有参照观察明暗交界线",
+        "authenticity": "比例简化图解",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "只放实拍月面延时",
+        "comprehension": "缺失空间参照",
+        "authenticity": "需核拍摄时间",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "先锁定光向再引入观察者",
+      "fallback": "用圆与线段手绘明暗交界线"
+    },
+    "S3": {
+      "chosen": {
+        "approach": "在地球处展开同轴观察窗，保留轨道小图",
+        "comprehension": "沿已有参照观察地球视线与月面交集",
+        "authenticity": "比例简化图解",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "只放实拍月面延时",
+        "comprehension": "缺失空间参照",
+        "authenticity": "需核拍摄时间",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "双视角同步排除月面自身变色",
+      "fallback": "用圆与线段手绘地球视线与月面交集"
+    }
+  },
+  "sequences": [
+    {
+      "sequence_id": "S1",
+      "title": "月牙由地影造成？",
+      "start_frame": 0,
+      "end_frame": 120,
+      "cognitive_role": "question",
+      "known_info": "观众见过月牙",
+      "new_discovery": "地影只在特定位置与月球相交",
+      "claim_to_prove": "月牙不依赖地影",
+      "emotion_curve": "疑惑到好奇",
+      "shots": [
+        {
+          "shot_id": "S1",
+          "start_frame": 0,
+          "end_frame": 120,
+          "cue_ids": [
+            "cue_001"
+          ],
+          "asset_id": "asset_moon_diagram_svg",
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "日地月系统",
+          "continuity_group": "main",
+          "shot_scale": "全景",
+          "camera_angle": "俯视",
+          "light_direction": "左侧",
+          "cut_motivation": "用影区位置排除误解",
+          "narration_delta": "地影只在特定位置与月球相交",
+          "visual_delta": "满月附近穿过地影才有月食。沿轨道快进至近太阳方向，地球观察窗呈细弯，月球远离地影",
+          "beats": [
+            {
+              "beat_id": "BS1",
+              "start_frame": 0,
+              "end_frame": 105,
+              "focus_target": "地影边界",
+              "action": "俯视地月系统，画出背日方向的锥形阴影",
+              "state_change": "满月附近穿过地影才有月食。沿轨道快进至近太阳方向，地球观察窗呈细弯，月球远离地影"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence_id": "S2",
+      "title": "光从哪里来",
+      "start_frame": 120,
+      "end_frame": 225,
+      "cognitive_role": "deduction",
+      "known_info": "地影方向已知",
+      "new_discovery": "受光面始终朝日",
+      "claim_to_prove": "正常日照下半球受光",
+      "emotion_curve": "聚焦到辨认",
+      "shots": [
+        {
+          "shot_id": "S2",
+          "start_frame": 120,
+          "end_frame": 225,
+          "cue_ids": [
+            "cue_002"
+          ],
+          "asset_id": "asset_moon_diagram_svg",
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "日地月系统",
+          "continuity_group": "main",
+          "shot_scale": "细节",
+          "camera_angle": "俯视",
+          "light_direction": "左侧",
+          "cut_motivation": "先锁定光向再引入观察者",
+          "narration_delta": "受光面始终朝日",
+          "visual_delta": "标出朝日半球与背日半球",
+          "beats": [
+            {
+              "beat_id": "BS2",
+              "start_frame": 120,
+              "end_frame": 210,
+              "focus_target": "明暗交界线",
+              "action": "保留左侧平行光，放大月球",
+              "state_change": "标出朝日半球与背日半球"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence_id": "S3",
+      "title": "我们能看见多少",
+      "start_frame": 225,
+      "end_frame": 450,
+      "cognitive_role": "reveal",
+      "known_info": "亮面方向已知",
+      "new_discovery": "相位由可见面与亮面交集决定",
+      "claim_to_prove": "改变视角能连续改变可见亮面",
+      "emotion_curve": "理解后停顿",
+      "shots": [
+        {
+          "shot_id": "S3",
+          "start_frame": 225,
+          "end_frame": 450,
+          "cue_ids": [
+            "cue_003",
+            "cue_004"
+          ],
+          "asset_id": "asset_moon_diagram_svg",
+          "visual_source": "diagram",
+          "authenticity_label": "diagram",
+          "subject": "日地月系统",
+          "continuity_group": "main",
+          "shot_scale": "双窗",
+          "camera_angle": "俯视",
+          "light_direction": "左侧",
+          "cut_motivation": "双视角同步排除月面自身变色",
+          "narration_delta": "相位由可见面与亮面交集决定",
+          "visual_delta": "沿倾斜轨道推进，新月经上弦至满月，避开影锥",
+          "beats": [
+            {
+              "beat_id": "BS3",
+              "start_frame": 225,
+              "end_frame": 435,
+              "focus_target": "地球视线与月面交集",
+              "action": "在地球处展开同轴观察窗，保留轨道小图",
+              "state_change": "沿倾斜轨道推进，新月经上弦至满月，避开影锥"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "staging": {
+    "S1": {
+      "depth": "全深清晰",
+      "axis": "逆时针",
+      "gaze": "固定",
+      "transition": "用影区位置排除误解",
+      "hold_frames": 15
+    },
+    "S2": {
+      "depth": "全深清晰",
+      "axis": "逆时针",
+      "gaze": "固定",
+      "transition": "先锁定光向再引入观察者",
+      "hold_frames": 15
+    },
+    "S3": {
+      "depth": "全深清晰",
+      "axis": "逆时针",
+      "gaze": "固定",
+      "transition": "双视角同步排除月面自身变色",
+      "hold_frames": 15
+    }
+  },
+  "sound_events": [
+    {
+      "sound_id": "S1",
+      "kind": "ambience",
+      "description": "低频铺底逐渐收弱",
+      "start_frame": 0,
+      "end_frame": 120,
+      "gain_db": -30
+    },
+    {
+      "sound_id": "S2",
+      "kind": "ambience",
+      "description": "低频铺底逐渐收弱",
+      "start_frame": 120,
+      "end_frame": 225,
+      "gain_db": -30
+    },
+    {
+      "sound_id": "S3",
+      "kind": "silence_hold",
+      "description": "撤去配乐，保留原旁白",
+      "start_frame": 225,
+      "end_frame": 450,
+      "gain_db": -30
+    }
+  ],
+  "overlays": []
+}

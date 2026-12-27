@@ -1,0 +1,206 @@
+{
+  "status": "mapped",
+  "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+  "release_revision": 7,
+  "granularity": "fine",
+  "granularity_threshold_ms": 8000,
+  "median_shot_duration_ms": 1000.0,
+  "total_interval_union_ms": 1000,
+  "mapped_overlap_ms": 1000,
+  "unmapped_interval_ms": 0,
+  "merged_intervals": [
+    {
+      "start_ms": 500,
+      "end_ms": 1500,
+      "duration_ms": 1000
+    }
+  ],
+  "input_intervals": [
+    {
+      "interval_id": "ri_ae09f6e7d33a",
+      "start_ms": 500,
+      "end_ms": 1500,
+      "duration_ms": 1000,
+      "drop_ratio": 0.2,
+      "window": "D7",
+      "granularity": "fine",
+      "overlapping_shot_count": 2
+    }
+  ],
+  "primary_drop_interval": {
+    "start_ms": 500,
+    "end_ms": 1500
+  },
+  "overlaps": [
+    {
+      "shot_id": "H1",
+      "start_ms": 0,
+      "end_ms": 1000,
+      "beat_ids": [
+        "B1"
+      ],
+      "sentence_ids": [
+        "S1"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C1",
+          "version": 1
+        }
+      ],
+      "claim_ids": [
+        "C1"
+      ],
+      "overlap_ms": 500,
+      "interval_coverage_ratio": 0.5,
+      "shot_coverage_ratio": 0.5
+    },
+    {
+      "shot_id": "H2",
+      "start_ms": 1000,
+      "end_ms": 2000,
+      "beat_ids": [
+        "B2"
+      ],
+      "sentence_ids": [
+        "S2"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C2",
+          "version": 1
+        }
+      ],
+      "claim_ids": [
+        "C2"
+      ],
+      "overlap_ms": 500,
+      "interval_coverage_ratio": 0.5,
+      "shot_coverage_ratio": 0.5
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "H1",
+      "start_ms": 0,
+      "end_ms": 1000,
+      "beat_ids": [
+        "B1"
+      ],
+      "sentence_ids": [
+        "S1"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C1",
+          "version": 1
+        }
+      ],
+      "claim_ids": [
+        "C1"
+      ],
+      "overlap_ms": 500,
+      "interval_coverage_ratio": 0.5,
+      "shot_coverage_ratio": 0.5
+    },
+    {
+      "shot_id": "H2",
+      "start_ms": 1000,
+      "end_ms": 2000,
+      "beat_ids": [
+        "B2"
+      ],
+      "sentence_ids": [
+        "S2"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C2",
+          "version": 1
+        }
+      ],
+      "claim_ids": [
+        "C2"
+      ],
+      "overlap_ms": 500,
+      "interval_coverage_ratio": 0.5,
+      "shot_coverage_ratio": 0.5
+    }
+  ],
+  "beats": [
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H1"
+      ],
+      "shot_count": 1,
+      "beat_id": "B1"
+    },
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H2"
+      ],
+      "shot_count": 1,
+      "beat_id": "B2"
+    }
+  ],
+  "sentences": [
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H1"
+      ],
+      "shot_count": 1,
+      "text_or_summary": "第一次读数为 42.0 ms",
+      "sentence_id": "S1"
+    },
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H2"
+      ],
+      "shot_count": 1,
+      "text_or_summary": "第二次读数为 58.0 ms",
+      "sentence_id": "S2"
+    }
+  ],
+  "claims": [
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H1"
+      ],
+      "shot_count": 1,
+      "text_or_summary": "第一次读数为 42.0 ms",
+      "claim_id": "C1"
+    },
+    {
+      "overlap_ms": 500,
+      "allocated_overlap_ms": 500.0,
+      "coverage_of_mapped_drop": 0.5,
+      "shot_ids": [
+        "H2"
+      ],
+      "shot_count": 1,
+      "text_or_summary": "第二次读数为 58.0 ms",
+      "claim_id": "C2"
+    }
+  ],
+  "context_coverage": {
+    "has_sentence_texts": true,
+    "has_claim_summaries": true,
+    "has_beat_summaries": false
+  },
+  "mapping_id": "map_84d46039ffde"
+}

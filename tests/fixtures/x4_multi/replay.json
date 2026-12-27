@@ -1,0 +1,20 @@
+[
+  {
+    "registration": "../x4_offline/registration.json",
+    "publication": "../x4_offline/publication.json",
+    "mapping_receipt": "../x4_offline/mapping_receipt.json",
+    "feedback": "../x4_offline/reviewer/artifacts/fixture_signal/cp_feedback/rev_0001"
+  },
+  {
+    "registration": "../x4_offline/registration.json",
+    "publication": "../x4_offline/publication.json",
+    "mapping_receipt": "../x4_offline/mapping_receipt.json",
+    "feedback": "../x4_offline/reviewer/artifacts/fixture_signal/cp_feedback/rev_0003"
+  },
+  {
+    "registration": "../x4_offline/registration.json",
+    "publication": "../x4_offline/publication.json",
+    "mapping_receipt": "../x4_offline/mapping_receipt.json",
+    "feedback": "../x4_offline/reviewer/artifacts/fixture_signal/cp_feedback/rev_0001"
+  }
+]

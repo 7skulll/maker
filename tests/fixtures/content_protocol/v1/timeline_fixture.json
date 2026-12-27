@@ -1,0 +1,51 @@
+{
+  "fixture_only": true,
+  "project_id": "fixture_signal",
+  "account_id": "knowledge_video",
+  "script_revision": 2,
+  "script_project_sha256": "6fdc98528feb743bb2131e1b853d63bce42b76a4323097726948dec12e1d8362",
+  "final_revision": 3,
+  "fps": 30,
+  "total_frames": 60,
+  "shots": [
+    {
+      "shot_id": "H1",
+      "beat_ids": [
+        "B1"
+      ],
+      "sentence_ids": [
+        "S1"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C1",
+          "version": 1
+        }
+      ],
+      "start_frame": 0,
+      "end_frame": 30,
+      "start_ms": 0,
+      "end_ms": 1000
+    },
+    {
+      "shot_id": "H2",
+      "beat_ids": [
+        "B2"
+      ],
+      "sentence_ids": [
+        "S2"
+      ],
+      "claim_refs": [
+        {
+          "claim_id": "C2",
+          "version": 1
+        }
+      ],
+      "start_frame": 30,
+      "end_frame": 60,
+      "start_ms": 1000,
+      "end_ms": 2000
+    }
+  ],
+  "timeline_digest": "33a2f5d23e993eacbdd98fe5c1b2531280071c030dd0e0b4e6c80806162c0ac3"
+}

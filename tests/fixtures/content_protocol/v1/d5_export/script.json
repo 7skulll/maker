@@ -1,0 +1,100 @@
+{
+  "project_id": "fixture_signal",
+  "title": "信号读数对比实验：为什么第二次读数会发生变化：结构化口播脚本",
+  "pipeline_type": "short_video",
+  "joiner": "",
+  "sentences": [
+    {
+      "sentence_id": "S1",
+      "text": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。",
+      "kind": "transition",
+      "claim_refs": [],
+      "pronunciation": {},
+      "locked": false,
+      "revision": 1
+    },
+    {
+      "sentence_id": "S2",
+      "text": "第一次读数为 42.0 ms",
+      "kind": "fact",
+      "claim_refs": [
+        {
+          "claim_id": "C1",
+          "version": 1,
+          "source_content_sha256": ""
+        }
+      ],
+      "pronunciation": {},
+      "locked": false,
+      "revision": 1
+    },
+    {
+      "sentence_id": "S3",
+      "text": "第二次读数为 58.0 ms",
+      "kind": "fact",
+      "claim_refs": [
+        {
+          "claim_id": "C2",
+          "version": 1,
+          "source_content_sha256": ""
+        }
+      ],
+      "pronunciation": {},
+      "locked": false,
+      "revision": 1
+    },
+    {
+      "sentence_id": "S4",
+      "text": "打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。",
+      "kind": "analogy",
+      "claim_refs": [],
+      "pronunciation": {},
+      "locked": false,
+      "revision": 1
+    },
+    {
+      "sentence_id": "S5",
+      "text": "基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。",
+      "kind": "inference",
+      "claim_refs": [],
+      "pronunciation": {},
+      "locked": false,
+      "revision": 1
+    }
+  ],
+  "full_text": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。第一次读数为 42.0 ms第二次读数为 58.0 ms打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。",
+  "tts_text": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。第一次读数为 42.0 ms第二次读数为 58.0 ms打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。",
+  "pronunciation_map": {},
+  "subtitle_lines": [
+    {
+      "sentence_id": "S1",
+      "text": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。"
+    },
+    {
+      "sentence_id": "S2",
+      "text": "第一次读数为 42.0 ms"
+    },
+    {
+      "sentence_id": "S3",
+      "text": "第二次读数为 58.0 ms"
+    },
+    {
+      "sentence_id": "S4",
+      "text": "打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。"
+    },
+    {
+      "sentence_id": "S5",
+      "text": "基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。"
+    }
+  ],
+  "estimated_duration_range_ms": {
+    "min_ms": 24327,
+    "expected_ms": 27917,
+    "max_ms": 32829,
+    "basis": "estimated_default_range",
+    "spoken_char_count": 120
+  },
+  "assumptions": [
+    "No historical measured speech rate for account; using 3.8-5.2 chars/sec range + 250ms/sentence pause"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "project_slug": "fixture_signal",
+  "title": "信号读数对比实验：为什么第二次读数会发生变化：结构化口播脚本",
+  "brief": "让bilibili 关注深度拆解与实操结论的核心观众在一次观看内看懂「信号读数对比实验：为什么第二次读数会发生变化」的核心机制与可验证结论。",
+  "audience": "bilibili 关注深度拆解与实操结论的核心观众",
+  "script": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。第一次读数为 42.0 ms第二次读数为 58.0 ms打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。",
+  "fps": 30,
+  "estimated_duration_ms": 27917,
+  "evidence_gaps": [
+    "[SCRIPT_APPROVAL_REQUIRED] script_1: No verified user script approval decision bound to current script.json sha256; draft-only."
+  ],
+  "pronunciation_map": {},
+  "timing_mode": "estimated_draft"
+}

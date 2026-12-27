@@ -1,0 +1,18 @@
+{
+  "shots": [
+    {
+      "shot_id": "H1",
+      "beat_ids": [
+        "B1"
+      ],
+      "duration_frames": 30
+    },
+    {
+      "shot_id": "H2",
+      "beat_ids": [
+        "B2"
+      ],
+      "duration_frames": 30
+    }
+  ]
+}

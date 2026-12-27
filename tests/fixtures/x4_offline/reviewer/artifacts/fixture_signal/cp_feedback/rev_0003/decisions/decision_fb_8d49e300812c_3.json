@@ -1,0 +1,10 @@
+{
+  "actor": "user:fixture_x4_only",
+  "decision": "rejected",
+  "evidence_ref": "reviewer://fixture_signal/rev_9d86db3ccf33/fb_8d49e300812c#fnd_02_215f5e66",
+  "observed_artifact_sha256": "d48837df7d28b559819fbbcea156dfc1f711a537b11575c4c0f0290c024f3823",
+  "scope": "final",
+  "subject_id": "feedback_fb_8d49e300812c",
+  "subject_sha256": "d48837df7d28b559819fbbcea156dfc1f711a537b11575c4c0f0290c024f3823",
+  "time_utc": "2026-12-26T14:41:42Z"
+}

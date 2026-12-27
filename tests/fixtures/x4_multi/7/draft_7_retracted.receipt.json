@@ -1,0 +1,1 @@
+{"delivery_id": "2ed4eb26699570ca5402836419054f33a17967f72886b46877b1d769b6d7d609", "arguments_digest": "8dac9e2e268b4113bd2f2d1fc294f47797cc2979b823df05ab93386e925af1b0", "target": "D7", "result": {"status": "retracted", "approval_status": "rejected", "dedupe_key": "fixture_signal:rev_7b7290ab4105:rv1:fnd_02_cc995d11", "profile_write_allowed": false}}

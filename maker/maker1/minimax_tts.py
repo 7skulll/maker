@@ -49,7 +49,7 @@ class MiniMaxTTSClient:
         model: str | None = None,
         base_url: str | None = None,
         cache_dir: Path | None = None,
-        allow_edge_fallback: bool = True,
+        allow_edge_fallback: bool = False,
         timeout_sec: float = 45.0,
     ) -> None:
         env_cfg = MiniMaxTTSSettings()
@@ -84,11 +84,16 @@ class MiniMaxTTSClient:
         speed: float = 1.04,
         emotion: str | None = None,
         trim_silence: bool = True,
+        cache_context: str = "",
     ) -> dict[str, Any]:
         """Synthesize a single line to 48kHz stereo WAV with deterministic local cache reuse."""
         chosen_voice = voice_id or self.voice_id
+        if not self.api_key and not self.allow_edge_fallback:
+            raise RuntimeError("MINIMAX_API_KEY is not set and edge-tts fallback is disabled.")
         backend = "minimax" if self.api_key else "edge_tts"
         cache_id = _sha256_key(f"{backend}|{self.model}|{chosen_voice}|{speed:.3f}|{emotion or ''}|{trim_silence}|{text}")
+        if cache_context:
+            cache_id = _sha256_key(f"{cache_id}|{cache_context}")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         cached_wav = self.cache_dir / f"{cache_id}.wav"
 
@@ -141,8 +146,6 @@ class MiniMaxTTSClient:
                 )
             raw_mp3.write_bytes(bytes.fromhex(audio_hex))
         else:
-            if not self.allow_edge_fallback:
-                raise RuntimeError("MINIMAX_API_KEY is not set and edge-tts fallback is disabled.")
             edge_bin = shutil.which("edge-tts") or "/opt/anaconda3/bin/edge-tts"
             if not Path(edge_bin).exists() and not shutil.which(edge_bin):
                 raise RuntimeError("Neither MINIMAX_API_KEY nor edge-tts binary is available.")

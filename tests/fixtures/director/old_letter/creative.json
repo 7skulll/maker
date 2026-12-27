@@ -1,0 +1,261 @@
+{
+  "gap_overlays": {"1": "S2", "2": "S3"},
+  "art_direction": "原色扫描，侧缘留骨白注记区。全程注明虚构测试，港口和木箱来自题设，扫描件不能证明路线。",
+  "deviations": {},
+  "concepts": {
+    "S1": {
+      "chosen": {
+        "approach": "展示信封背面全幅，保留纸边",
+        "comprehension": "沿已有参照观察两枚邮戳",
+        "authenticity": "虚构扫描原样展示",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "演员重演递信",
+        "comprehension": "易误认史实",
+        "authenticity": "模拟",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "先建立细节在原件上的位置",
+      "fallback": "按题设排印文字并注明无原件"
+    },
+    "S2": {
+      "chosen": {
+        "approach": "并排保留原件和局部放大",
+        "comprehension": "沿已有参照观察戳记边缘",
+        "authenticity": "虚构扫描原样展示",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "演员重演递信",
+        "comprehension": "易误认史实",
+        "authenticity": "模拟",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "模糊边缘提示证据限度",
+      "fallback": "按题设排印文字并注明无原件"
+    },
+    "S3": {
+      "chosen": {
+        "approach": "以纸边匹配切至正面",
+        "comprehension": "沿已有参照观察正面收件栏",
+        "authenticity": "虚构扫描原样展示",
+        "availability": "库存底稿待核",
+        "cost": "零生成费"
+      },
+      "rejected": {
+        "approach": "演员重演递信",
+        "comprehension": "易误认史实",
+        "authenticity": "模拟",
+        "availability": "无授权片段",
+        "cost": "另需拍摄"
+      },
+      "rationale": "回到原件结束推测",
+      "fallback": "按题设排印文字并注明无原件"
+    }
+  },
+  "sequences": [
+    {
+      "sequence_id": "S1",
+      "title": "信封留下什么",
+      "start_frame": 0,
+      "end_frame": 135,
+      "cognitive_role": "question",
+      "known_info": "这是一件虚构档案例",
+      "new_discovery": "背面有两枚模糊印迹",
+      "claim_to_prove": "邮戳只提供有限线索",
+      "emotion_curve": "疑惑到好奇",
+      "shots": [
+        {
+          "shot_id": "S1",
+          "start_frame": 0,
+          "end_frame": 135,
+          "cue_ids": [
+            "cue_001"
+          ],
+          "asset_id": "scan_envelope_back_stamps",
+          "visual_source": "primary_evidence",
+          "authenticity_label": "real_evidence",
+          "subject": "虚构信封",
+          "continuity_group": "main",
+          "shot_scale": "全景",
+          "camera_angle": "俯视",
+          "light_direction": "原扫描",
+          "cut_motivation": "先建立细节在原件上的位置",
+          "narration_delta": "背面有两枚模糊印迹",
+          "visual_delta": "沿折痕定位两枚戳记，不补字",
+          "beats": [
+            {
+              "beat_id": "BS1",
+              "start_frame": 0,
+              "end_frame": 120,
+              "focus_target": "两枚邮戳",
+              "action": "展示信封背面全幅，保留纸边",
+              "state_change": "沿折痕定位两枚戳记，不补字"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence_id": "S2",
+      "title": "转运到哪里断了",
+      "start_frame": 135,
+      "end_frame": 285,
+      "cognitive_role": "evidence",
+      "known_info": "可见两枚印迹",
+      "new_discovery": "题设给出港口，三个月无记录",
+      "claim_to_prove": "缺失记录不能推断路线",
+      "emotion_curve": "聚焦到辨认",
+      "shots": [
+        {
+          "shot_id": "S2",
+          "start_frame": 135,
+          "end_frame": 285,
+          "cue_ids": [
+            "cue_002"
+          ],
+          "asset_id": "scan_envelope_back_stamps",
+          "visual_source": "primary_evidence",
+          "authenticity_label": "real_evidence",
+          "subject": "虚构信封",
+          "continuity_group": "main",
+          "shot_scale": "细节",
+          "camera_angle": "俯视",
+          "light_direction": "原扫描",
+          "cut_motivation": "模糊边缘提示证据限度",
+          "narration_delta": "题设给出港口，三个月无记录",
+          "visual_delta": "从港口起留空白区间，不绘制推测站点",
+          "beats": [
+            {
+              "beat_id": "BS2",
+              "start_frame": 135,
+              "end_frame": 270,
+              "focus_target": "戳记边缘",
+              "action": "并排保留原件和局部放大",
+              "state_change": "从港口起留空白区间，不绘制推测站点"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence_id": "S3",
+      "title": "谁把信带到木箱",
+      "start_frame": 285,
+      "end_frame": 435,
+      "cognitive_role": "reveal",
+      "known_info": "中间记录缺失",
+      "new_discovery": "题设给出次年春天的去处",
+      "claim_to_prove": "经手人身份未知",
+      "emotion_curve": "理解后停顿",
+      "shots": [
+        {
+          "shot_id": "S3",
+          "start_frame": 285,
+          "end_frame": 435,
+          "cue_ids": [
+            "cue_003"
+          ],
+          "asset_id": "scan_envelope_front",
+          "visual_source": "primary_evidence",
+          "authenticity_label": "real_evidence",
+          "subject": "虚构信封",
+          "continuity_group": "main",
+          "shot_scale": "双窗",
+          "camera_angle": "俯视",
+          "light_direction": "原扫描",
+          "cut_motivation": "回到原件结束推测",
+          "narration_delta": "题设给出次年春天的去处",
+          "visual_delta": "保持原样，停在无法辨读处，不复原姓名",
+          "beats": [
+            {
+              "beat_id": "BS3",
+              "start_frame": 285,
+              "end_frame": 420,
+              "focus_target": "正面收件栏",
+              "action": "以纸边匹配切至正面",
+              "state_change": "保持原样，停在无法辨读处，不复原姓名"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "staging": {
+    "S1": {
+      "depth": "全深清晰",
+      "axis": "纸边水平",
+      "gaze": "固定",
+      "transition": "先建立细节在原件上的位置",
+      "hold_frames": 15
+    },
+    "S2": {
+      "depth": "全深清晰",
+      "axis": "纸边水平",
+      "gaze": "固定",
+      "transition": "模糊边缘提示证据限度",
+      "hold_frames": 15
+    },
+    "S3": {
+      "depth": "全深清晰",
+      "axis": "纸边水平",
+      "gaze": "固定",
+      "transition": "回到原件结束推测",
+      "hold_frames": 15
+    }
+  },
+  "sound_events": [
+    {
+      "sound_id": "S1",
+      "kind": "ambience",
+      "description": "室内底噪，禁用虚构人声",
+      "start_frame": 0,
+      "end_frame": 135,
+      "gain_db": -30
+    },
+    {
+      "sound_id": "S2",
+      "kind": "ambience",
+      "description": "室内底噪，禁用虚构人声",
+      "start_frame": 135,
+      "end_frame": 285,
+      "gain_db": -30
+    },
+    {
+      "sound_id": "S3",
+      "kind": "silence_hold",
+      "description": "撤去配乐，保留原旁白",
+      "start_frame": 285,
+      "end_frame": 435,
+      "gain_db": -30
+    }
+  ],
+  "overlays": [
+    {
+      "overlay_id": "S1",
+      "kind": "citation",
+      "start_frame": 0,
+      "end_frame": 135,
+      "content": "虚构测试 · 信封背面"
+    },
+    {
+      "overlay_id": "S2",
+      "kind": "citation",
+      "start_frame": 135,
+      "end_frame": 285,
+      "content": "虚构测试 · 转运记录缺失，站点未知"
+    },
+    {
+      "overlay_id": "S3",
+      "kind": "citation",
+      "start_frame": 285,
+      "end_frame": 435,
+      "content": "虚构测试 · 经手人未知"
+    }
+  ]
+}

@@ -32,8 +32,11 @@ from libs.motion_kit import (
     render_motion_image_clip,
 )
 
+from maker.maker1.bundler import is_three_act
+from maker.maker2.video import video_base, check_frames
 from maker.maker2.config import Maker2Settings
 from maker.protocol.render_bundle import ActRenderSpec, RenderManifest
+from maker.renderers.three_runtime import BUNDLE_VENDOR_REL, merge_three_props
 
 
 def _even(val: int) -> int:
@@ -66,13 +69,14 @@ class RenderExecutionResult:
 class HardwareRenderEngine:
     """Executes a portable RenderManifest using local GPU (NVENC/VideoToolbox) and multi-core Chromium sharding."""
 
-    ENGINE_VERSION = "maker2-hw-engine/1.1"
+    ENGINE_VERSION = "maker2-hw-engine/1.2-three"
 
     def __init__(self, settings: Maker2Settings) -> None:
         self.settings = settings
         self.settings.ensure_dirs()
         self.act_cache = ContentCache(settings.cache_dir, max_total_bytes=settings.max_cache_bytes)
         self._cache_lock = threading.Lock()
+        self._three_gpu_sem = threading.Semaphore(max(1, int(settings.three_parallel_acts)))
 
     def _resolve_encoder(self, requested: str) -> tuple[str, str]:
         hw = detect_hw_encoders(ffmpeg_bin=self.settings.ffmpeg_bin, probe_hardware=True)
@@ -94,7 +98,8 @@ class HardwareRenderEngine:
         self,
         *,
         act: ActRenderSpec,
-        plate_file: Path,
+        bundle_dir: Path,
+        plate_file: Path | None,
         sec_plate_file: Path | None,
         work_dir: Path,
         width: int,
@@ -107,6 +112,9 @@ class HardwareRenderEngine:
     ) -> Path:
         """Render the Ken-Burns plate base clip(s) for a hybrid_overlay act."""
         base_mp4 = work_dir / f"base_{act.act_id}.mp4"
+        if act.video_clips:
+            return video_base(bundle_dir, act, base_mp4, width, height, fps, encoder, crf, preset, self.settings)
+        assert plate_file is not None
         common = dict(
             width=width,
             height=height,
@@ -295,6 +303,7 @@ class HardwareRenderEngine:
         height: int,
         fps: int,
         duration_frames: int,
+        render_mode: str = "final",
         encoder: str,
         alpha_codec: str,
         crf: int,
@@ -304,20 +313,50 @@ class HardwareRenderEngine:
         html_file = bundle_dir / act.html_path
         plate_file = (bundle_dir / act.plate_path) if act.plate_path else None
         sec_plate_file = (bundle_dir / act.secondary_plate_path) if act.secondary_plate_path else None
+        use_three = is_three_act(act, html_file)
+
+        if use_three:
+            webgl_enabled = True
+            webgl_backend = self.settings.three_webgl_backend or (
+                "hardware" if self.settings.gpu_browser else "auto"
+            )
+            quality_tier = "preview" if render_mode == "preview" else "final"
+            overrides = act.three_quality.model_dump(exclude_none=True) if act.three_quality else None
+            effective_props = merge_three_props(act.props, tier=quality_tier, overrides=overrides)
+            act_workers = min(workers, max(1, int(self.settings.three_max_workers)))
+        else:
+            webgl_enabled = bool(act.webgl) if act.webgl is not None else self.settings.gpu_browser
+            webgl_backend = "hardware" if self.settings.gpu_browser else "auto"
+            effective_props = act.props
+            act_workers = workers
+
+        dep_hashes: dict[str, str] = {}
+        for rel in act.extra_assets:
+            dep_path = bundle_dir / rel
+            if dep_path.is_file():
+                dep_hashes[rel] = _sha256_file(dep_path)
+        vendor_path = bundle_dir / BUNDLE_VENDOR_REL
+        if use_three and vendor_path.is_file() and BUNDLE_VENDOR_REL not in dep_hashes:
+            dep_hashes[BUNDLE_VENDOR_REL] = _sha256_file(vendor_path)
 
         ckey = cache_key(
             "maker2_act",
             {
                 "v": self.ENGINE_VERSION,
+                **({"video_v1": [c.model_dump() for c in act.video_clips]} if act.video_clips else {}),
                 "act_id": act.act_id,
                 "mode": act.mode,
+                "use_three": use_three,
+                "webgl": webgl_enabled,
+                "webgl_backend": webgl_backend,
                 "html_sha": _sha256_file(html_file),
+                "dep_hashes": dep_hashes,
                 "plate_sha": _sha256_file(plate_file) if plate_file else None,
                 "sec_plate_sha": _sha256_file(sec_plate_file) if sec_plate_file else None,
                 "plate_motion": act.plate_motion,
                 "plate_scales": [act.plate_start_scale, act.plate_end_scale, list(act.plate_focus)],
                 "sec_cut": [act.secondary_plate_cut_sec, act.secondary_plate_xfade_sec],
-                "props": act.props,
+                "props": effective_props,
                 "width": width,
                 "height": height,
                 "fps": fps,
@@ -335,35 +374,45 @@ class HardwareRenderEngine:
                 shutil.copy2(cached["path"], act_out)
                 return act_out, True
 
-        if act.mode == "opaque_html":
-            render_html_frames(
-                html_file,
-                act_out,
+        def _render_html_guarded(out_path: Path, *, transparent: bool) -> None:
+            kwargs: dict[str, Any] = dict(
                 width=width,
                 height=height,
                 fps=fps,
                 duration_frames=duration_frames,
-                props=act.props,
-                transparent=False,
-                encoder=encoder,  # type: ignore[arg-type]
+                props=effective_props,
+                transparent=transparent,
                 crf=crf,
                 preset=preset,
-                workers=workers,
-                webgl=self.settings.gpu_browser,
-                webgl_backend="hardware" if self.settings.gpu_browser else "auto",
+                workers=act_workers,
+                webgl=webgl_enabled,
+                webgl_backend=webgl_backend,
                 block_external_requests=True,
                 allowed_local_roots=[bundle_dir],
                 timeout_seconds=self.settings.subprocess_timeout_sec,
                 ffmpeg_bin=self.settings.ffmpeg_bin,
             )
+            if transparent:
+                kwargs["alpha_codec"] = alpha_codec
+            else:
+                kwargs["encoder"] = encoder
+
+            if use_three:
+                with self._three_gpu_sem:
+                    render_html_frames(html_file, out_path, **kwargs)
+            else:
+                render_html_frames(html_file, out_path, **kwargs)
+
+        if act.mode == "opaque_html":
+            _render_html_guarded(act_out, transparent=False)
         else:
-            assert plate_file is not None
             dur_sec = duration_frames / float(fps)
             base_mp4 = work_dir / f"base_{act.act_id}.mp4"
             ext_map = {"qtrle": ".mov", "ffv1": ".mkv", "vp9": ".webm"}
             ov_path = work_dir / f"ov_{act.act_id}{ext_map.get(alpha_codec, '.mov')}"
             plate_kwargs = dict(
                 act=act,
+                bundle_dir=bundle_dir,
                 plate_file=plate_file,
                 sec_plate_file=sec_plate_file,
                 work_dir=work_dir,
@@ -384,26 +433,7 @@ class HardwareRenderEngine:
             else:
                 self._render_plate_base(**plate_kwargs)
             try:
-                render_html_frames(
-                    html_file,
-                    ov_path,
-                    width=width,
-                    height=height,
-                    fps=fps,
-                    duration_frames=duration_frames,
-                    props=act.props,
-                    transparent=True,
-                    alpha_codec=alpha_codec,  # type: ignore[arg-type]
-                    crf=crf,
-                    preset=preset,
-                    workers=workers,
-                    webgl=self.settings.gpu_browser,
-                    webgl_backend="hardware" if self.settings.gpu_browser else "auto",
-                    block_external_requests=True,
-                    allowed_local_roots=[bundle_dir],
-                    timeout_seconds=self.settings.subprocess_timeout_sec,
-                    ffmpeg_bin=self.settings.ffmpeg_bin,
-                )
+                _render_html_guarded(ov_path, transparent=True)
                 if plate_future is not None:
                     plate_future.result()
                 overlay_visual_layer(
@@ -429,6 +459,8 @@ class HardwareRenderEngine:
                 ov_path.unlink(missing_ok=True)
                 base_mp4.unlink(missing_ok=True)
 
+        if act.video_clips:
+            check_frames(act_out, duration_frames, self.settings)
         with self._cache_lock:
             self.act_cache.put(ckey, act_out)
         return act_out, False
@@ -528,6 +560,7 @@ class HardwareRenderEngine:
         render_mode_override: str | None = None,
         encoder_override: str | None = None,
         workers_override: int | None = None,
+        export_acts: bool | None = None,
         on_progress: Callable[[str, float, str | None, int], None] | None = None,
     ) -> RenderExecutionResult:
         """Render a complete RenderManifest end-to-end on local GPU/CPU hardware."""
@@ -541,7 +574,14 @@ class HardwareRenderEngine:
         manifest = RenderManifest.model_validate(
             json.loads((bundle_dir / "render_manifest.json").read_text(encoding="utf-8"))
         )
+        if manifest.schema_version == 2:
+            from maker.maker1.bundler import validate_bundle_files
+            missing = validate_bundle_files(bundle_dir, manifest)
+            if missing:
+                raise FileNotFoundError(f"Missing files: {missing}")
         mode = render_mode_override or manifest.render_mode
+        if manifest.schema_version == 2 and mode == "final" and manifest.render_mode != "final":
+            raise ValueError("Compile an approved final edit first")
         requested_enc = encoder_override or manifest.encoder or self.settings.default_encoder
         encoder, encoder_codec = self._resolve_encoder(requested_enc)
         alpha_codec = manifest.alpha_codec or self.settings.default_alpha_codec
@@ -555,7 +595,7 @@ class HardwareRenderEngine:
         if mode == "preview":
             width = _even(manifest.width // 2)
             height = _even(manifest.height // 2)
-            fps = min(15, manifest.fps)
+            fps = manifest.fps if manifest.schema_version == 2 else min(15, manifest.fps)
             fps_ratio = fps / float(manifest.fps)
             crf = max(manifest.crf, 26)
             preset = "ultrafast"
@@ -600,6 +640,7 @@ class HardwareRenderEngine:
                 height=height,
                 fps=fps,
                 duration_frames=scaled_frames,
+                render_mode=mode,
                 encoder=encoder,
                 alpha_codec=alpha_codec,
                 crf=crf,
@@ -801,8 +842,13 @@ class HardwareRenderEngine:
         verify_sec = round(time.time() - t_verify, 2)
 
         elapsed = round(time.time() - t0, 2)
+        three_acts = [a.act_id for a in manifest.acts if is_three_act(a, bundle_dir / a.html_path)]
+        three_webgl_backend = self.settings.three_webgl_backend or (
+            "hardware" if self.settings.gpu_browser else "auto"
+        )
         qa_summary = {
             "ok": bool(ver.get("ok", False)),
+            "engine_version": self.ENGINE_VERSION,
             "job_slug": manifest.job_slug,
             "render_mode": mode,
             "encoder_used": f"{encoder} ({encoder_codec})",
@@ -810,6 +856,10 @@ class HardwareRenderEngine:
             "workers_per_act": per_act_workers,
             "parallel_acts": parallel,
             "worker_budget": budget,
+            "three_acts": three_acts,
+            "three_webgl_backend": three_webgl_backend if three_acts else None,
+            "three_max_workers": self.settings.three_max_workers if three_acts else None,
+            "three_parallel_acts": self.settings.three_parallel_acts if three_acts else None,
             "concat_mode": concat_mode,
             "alpha_codec": alpha_codec,
             "cache_hits": cache_hits,
@@ -826,8 +876,57 @@ class HardwareRenderEngine:
             "verify_video_output": ver,
             "loudness": loud,
         }
+        if manifest.schema_version == 2:
+            expected = sum(a.duration_frames for a in manifest.acts)
+            qa_summary["expected_frames"] = expected
+            qa_summary["actual_frames"] = check_frames(final_mp4, expected, self.settings)
+            qa_summary["fps"] = fps
         qa_report_path = output_dir / "qa_report.json"
         qa_report_path.write_text(json.dumps(qa_summary, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        # Optional: persist per-act rendered MP4s + master audio + acts_manifest.json for downstream Jianying/NLE editing
+        do_export_acts = self.settings.export_acts if export_acts is None else bool(export_acts)
+        acts_manifest_path: Path | None = None
+        exported_audio_path: Path | None = None
+        if do_export_acts:
+            acts_dir = output_dir / "acts"
+            acts_dir.mkdir(parents=True, exist_ok=True)
+            if audio_path and audio_path.exists():
+                exported_audio_path = output_dir / f"{manifest.job_slug}_{mode}_master{audio_path.suffix}"
+                shutil.copy2(audio_path, exported_audio_path)
+            act_entries: list[dict[str, Any]] = []
+            for idx, (act_spec, act_vid) in enumerate(act_videos, 1):
+                scaled_frames = max(1, int(round(act_spec.duration_frames * fps_ratio)))
+                dest_act = acts_dir / f"{idx:02d}_{act_spec.act_id}.mp4"
+                shutil.copy2(act_vid, dest_act)
+                act_entries.append(
+                    {
+                        "index": idx,
+                        "act_id": act_spec.act_id,
+                        "duration_frames": scaled_frames,
+                        "transition_in": act_spec.transition_in,
+                        "transition_sec": act_spec.transition_sec,
+                        "video_path": f"acts/{dest_act.name}",
+                    }
+                )
+            acts_manifest = {
+                "schema_version": 1,
+                "job_slug": manifest.job_slug,
+                "render_mode": mode,
+                "width": width,
+                "height": height,
+                "fps": fps,
+                "total_frames": sum(item["duration_frames"] for item in act_entries),
+                "final_video": final_mp4.name,
+                "master_audio": exported_audio_path.name if exported_audio_path else None,
+                "subtitles": srt_path.name if srt_path else None,
+                "acts": act_entries,
+            }
+            acts_manifest_path = output_dir / "acts_manifest.json"
+            acts_manifest_path.write_text(
+                json.dumps(acts_manifest, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
 
         # Cleanup temporary work directory after successful final packaging
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -841,6 +940,10 @@ class HardwareRenderEngine:
         }
         if srt_path is not None:
             artifacts["subtitles"] = srt_path
+        if acts_manifest_path is not None:
+            artifacts["acts_manifest"] = acts_manifest_path
+        if exported_audio_path is not None:
+            artifacts["master_audio"] = exported_audio_path
 
         return RenderExecutionResult(
             mp4_path=final_mp4,

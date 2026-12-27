@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.0",
+  "project_id": "fixture_signal",
+  "revision": 3,
+  "parent_sha256": "950caa7e2a50dc65c1de2de3348ccbadc10092f10a19c10e9519f7fdf59a4d8e",
+  "profile_id": "knowledge_video",
+  "stage": "script",
+  "status": "draft",
+  "artifacts": [
+    {
+      "id": "research_1",
+      "kind": "research",
+      "path": "research.json",
+      "sha256": "ca903058f150f51b95b9865c48106e209af2b4d26557cc9edf7b416b331ef070",
+      "depends_on": []
+    },
+    {
+      "id": "research_2",
+      "kind": "research",
+      "path": "research_v2.json",
+      "sha256": "ecf2cedce707c89d77b92ce80faea5a9cf1f5015a0f6b3694ac20ad645ea79c9",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "id": "draft_payload_video_1",
+      "kind": "draft_payload",
+      "path": "draft_payload_video.json",
+      "sha256": "3c66e9c29d3183da3fe6e24149dc5af20474c1314cbbd4bc18fe234c7ee57029",
+      "depends_on": [
+        "research_1"
+      ]
+    },
+    {
+      "id": "script",
+      "kind": "script",
+      "path": "script.json",
+      "depends_on": [
+        "research_2"
+      ],
+      "sha256": "3967b1601219885009a424cce582918db54dabfc5e875b7011e8bd07c4de3780"
+    },
+    {
+      "id": "beats",
+      "kind": "beats",
+      "path": "beats.json",
+      "depends_on": [
+        "script"
+      ],
+      "sha256": "18163716e471a23c8fee5e63569647215fd50f4500f61cf4c6c7916b77a733e0"
+    },
+    {
+      "id": "script_markdown",
+      "kind": "script_markdown",
+      "path": "script_full.md",
+      "depends_on": [
+        "script"
+      ],
+      "sha256": "618e6ff21a1423d4898e70f799559efc7fd9ca40e99c805bd00dddb724d664dc"
+    },
+    {
+      "id": "director_input",
+      "kind": "director_input",
+      "path": "director_input.json",
+      "depends_on": [
+        "script",
+        "beats"
+      ],
+      "sha256": "e50b8f693b8e8adfb71cfc512b13c684a131a79f70dbf8752d3d4ed5814dc662"
+    }
+  ],
+  "decisions": [],
+  "gaps": []
+}

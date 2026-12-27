@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "plan_revision": 2,
+  "asset_versions": {},
+  "validation_summary": {
+    "source_system": "draft:content-planner",
+    "account_id": "knowledge_video",
+    "recommended_hook": "3步搞定信号读数对比实验，少走弯路",
+    "timing_mode": "estimated_draft",
+    "compat_gap_count": 2
+  },
+  "pending_confirmations": [
+    {
+      "item": "voiceover_audio_lock",
+      "asset_ids": [
+        "vo_fixture_signal"
+      ],
+      "reason": "Generate and review real voiceover audio (-14 LUFS) before locking clip timeline."
+    }
+  ],
+  "outputs": {
+    "video_fixture_signal": {
+      "output_id": "video_fixture_signal",
+      "kind": "short_video",
+      "width_px": 1920,
+      "height_px": 1080,
+      "fps": 30,
+      "target_duration_ms": 27917,
+      "planned_duration_ms": 27917,
+      "target_lufs": -14.0,
+      "burn_subtitles": false,
+      "subtitle_preset": "clean_box",
+      "image_motion": "static",
+      "cover_title": "信号读数对比实验：为什么第二次读数会发生变化：结构化口播脚本",
+      "clips": [],
+      "audio_tracks": [
+        {
+          "track_id": "vo_fixture_signal",
+          "asset_id": null,
+          "role": "voiceover",
+          "start_ms": 0,
+          "gain": 1.0,
+          "loop": false,
+          "tts_text": "今天我们直接拆解「信号读数对比实验：为什么第二次读数会发生变化」背后最容易被忽略的关键问题。第一次读数为 42.0 ms第二次读数为 58.0 ms打个比方，这就像把原本杂乱的工序整理成一条清晰可控的流水线。基于目前观察到的规律，这表明先厘清底层条件比盲目堆量更有效。"
+        }
+      ],
+      "subtitles": [],
+      "locked_copy": []
+    }
+  }
+}

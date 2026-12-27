@@ -1,0 +1,14 @@
+{
+  "mapping_id": "map_84d46039ffde",
+  "project_id": "fixture_signal",
+  "account_id": "knowledge_video",
+  "release_revision": 7,
+  "cp_revision": 3,
+  "job_slug": "test",
+  "fps": 30.0,
+  "total_frames": 60,
+  "timeline_digest": "222f6a92134a328a7ace8a2493a23bb3d15c4684b4dccf2ee4af6e8246bc972f",
+  "package_project_sha256": "f9fdd64ef48a745da800cad99753d271eaf1605a87746ac396ee1ad89cce3297",
+  "digest_origin": "maker_verified",
+  "deduplicated": false
+}
