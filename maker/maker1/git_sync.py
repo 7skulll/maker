@@ -26,7 +26,7 @@ def compute_bundle_digest(bundle_dir: Path) -> str:
     """Compute a deterministic SHA-256 over all portable bundle files."""
     h = hashlib.sha256()
     skip_dirs = {"_layer1_stills", "output", "_work", "__pycache__", ".git"}
-    # WindowsPath sorts case-insensitively. Use the same byte order for v2 on both hosts.
+    # WindowsPath sorts case-insensitively. Use the same byte order for marked jobs on both hosts.
     order = (lambda f: f.relative_to(bundle_dir).as_posix()) if (bundle_dir / ".gitattributes").is_file() else None
     for fp in sorted(bundle_dir.rglob("*"), key=order):
         if not fp.is_file():
@@ -132,8 +132,7 @@ def push_bundle_to_git(
     (dest_job_dir / "render_manifest.json").write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
     write_handoff_readme(dest_job_dir, manifest)
 
-    if manifest.schema_version == 2:
-        (dest_job_dir / ".gitattributes").write_text("* -text\n", encoding="utf-8")
+    (dest_job_dir / ".gitattributes").write_bytes(b"* -text\n")
     digest = compute_bundle_digest(dest_job_dir)
     trigger = {
         "job_slug": manifest.job_slug,
@@ -143,11 +142,12 @@ def push_bundle_to_git(
     }
     (dest_job_dir / "job_trigger.json").write_text(json.dumps(trigger, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    _run_git(repo_dir, "add", ".gitignore", "README.md", f"jobs/{manifest.job_slug}")
-    status = _run_git(repo_dir, "status", "--porcelain").stdout.strip()
+    paths = [".gitignore", "README.md", f"jobs/{manifest.job_slug}"]
+    _run_git(repo_dir, "add", "--", *paths)
+    status = _run_git(repo_dir, "status", "--porcelain", "--", *paths).stdout.strip()
     committed = False
     if status:
-        _run_git(repo_dir, "commit", "-m", f"job({manifest.job_slug}): submit {manifest.render_mode} [{digest[:8]}]")
+        _run_git(repo_dir, "commit", "-m", f"job({manifest.job_slug}): submit {manifest.render_mode} [{digest[:8]}]", "--only", "--", *paths)
         committed = True
     if push_remote:
         _run_git(repo_dir, "push")

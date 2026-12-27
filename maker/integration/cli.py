@@ -67,8 +67,30 @@ def impact(
 
 
 @app.command()
-def mapping(root: Path, project: str, parent: str, job: Path, results: Path):
-    emit(seal_mapping(ProjectRegistry(root), project, parent, job, results))
+def mapping(
+    root: Path,
+    project: str,
+    parent: str,
+    job: Path,
+    results: Path,
+    media: Path | None = None,
+    preview: Path | None = None,
+    final_review: Path | None = None,
+    board: Path | None = None,
+):
+    emit(
+        seal_mapping(
+            ProjectRegistry(root),
+            project,
+            parent,
+            job,
+            results,
+            media=media,
+            preview=preview,
+            final_review=final_review,
+            board=board,
+        )
+    )
 
 
 @app.command()
@@ -195,3 +217,44 @@ def feedback_status(root: Path, project: str):
     from .delivery import status
 
     _report(lambda: status(root, project))
+
+
+@app.command("verify-history")
+def verify_history(
+    packages: list[Path],
+    head: str = typer.Option(...),
+    timeline_digest: str | None = None,
+    job: Path | None = None,
+    media: Path | None = None,
+    board: Path | None = None,
+    replay: bool = False,
+):
+    """Read original snapshots in order. Optional replay uses a disposable registry."""
+    from tempfile import TemporaryDirectory
+    from .evidence import verify_archive, require
+
+    rows = ProjectRegistry.preflight(packages, head)
+    result = dict(history=rows)
+    if timeline_digest or job:
+        result["final"] = verify_archive(packages[-1], job, media, board)
+        if timeline_digest:
+            require(
+                result["final"]["timeline_digest"] == timeline_digest,
+                "timeline_digest",
+                "HASH_MISMATCH",
+            )
+    if replay:
+        with TemporaryDirectory() as tmp:
+            registry = ProjectRegistry(tmp)
+            registry.import_history(packages, head)
+            repeated = registry.import_history(packages, head)
+            require(all(r["replayed"] for r in repeated), "replay")
+            from .protocol import load_package
+
+            for src, row in zip(packages, repeated, strict=True):
+                require(
+                    load_package(src)[1:] == load_package(row["package_dir"])[1:],
+                    "archive bytes",
+                )
+            result["replayed"] = len(repeated)
+    emit(result)

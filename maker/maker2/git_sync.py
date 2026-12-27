@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from maker.maker1.bundler import load_manifest, validate_bundle_files
-from maker.protocol.media import contained, media_paths, check_media
+from maker.protocol.media import contained, media_paths, check_media, sha256
+from .review_frames import frame_plan, extract_samples
 from maker.maker1.git_sync import compute_bundle_digest, init_jobs_repo
 from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
@@ -35,12 +36,17 @@ class WaitingMedia(FileNotFoundError):
 @contextmanager
 def staged_job(job_dir, digest, library, scratch):
     manifest = load_manifest(job_dir)
-    if manifest.schema_version == 1:
+    if manifest.schema_version == 1 and not (job_dir / ".gitattributes").exists():
         yield job_dir
         return
     trigger = json.loads((job_dir / "job_trigger.json").read_text(encoding="utf-8"))
     if trigger["bundle_sha256"] != digest or manifest.job_slug != job_dir.name or trigger["job_slug"] != job_dir.name:
         raise ValueError("Job trigger mismatch")
+    if trigger["render_mode"] != manifest.render_mode:
+        raise ValueError("Job mode mismatch")
+    if manifest.schema_version == 1:
+        yield job_dir
+        return
     missing = check_media(library, manifest)
     if missing:
         raise WaitingMedia(f"Missing media: {missing}")
@@ -125,11 +131,34 @@ def process_git_jobs_once(
                         f"  [{job_slug}] {pct:5.1f}% | stage={st} | act={act or '-'} | cache_hits={hits}"
                     ),
                 )
-            # Copy lightweight review artifacts into Git results/ (MP4 stays in local_outputs/, ignored by Git!)
+            manifest = load_manifest(job_dir)
+            qa = exec_res.qa_summary
+            metadata = {"render_mode": manifest.render_mode}
             git_artifacts: dict[str, str] = {}
+            (res_dir / ".gitattributes").write_bytes(b"* -text\n")
+            if manifest.render_mode == "final":
+                probe = qa["verify_video_output"]["probe"]
+                video = exec_res.mp4_path
+                metadata.update(mp4_sha256=sha256(video), mp4_size_bytes=video.stat().st_size,
+                                width=probe["width"], height=probe["height"], fps=manifest.fps,
+                                actual_frames=probe["actual_frames"])
+                path = job_dir / "content_map.json"
+                shots = json.loads(path.read_bytes())["shots"] if path.exists() else None
+                plan = frame_plan(manifest, shots, qa["contact_sheet_timestamps"], probe["actual_frames"])
+                plan["samples"] = extract_samples(video, plan, res_dir, cfg)
+                for sample in plan["samples"]:
+                    git_artifacts[f"sample_{sample['frame']}"] = sample["path"]
+                for key, value in dict(bundle_sha256=digest, review_frames=plan, **metadata).items():
+                    if key in qa and qa[key] != value:
+                        raise ValueError(f"Conflicting QA {key}")
+                    qa[key] = value
+                exec_res.artifacts["qa_report"].write_bytes(json.dumps(qa, ensure_ascii=False, indent=2).encode())
+            # Copy lightweight review artifacts into Git results/ (MP4 stays in local_outputs/, ignored by Git!)
             for key in ("contact_sheet", "cover", "qa_report", "subtitles"):
                 src = exec_res.artifacts.get(key)
                 if src and src.exists():
+                    if src.suffix.lower() not in {".png", ".jpg", ".json", ".srt"}:
+                        raise ValueError("Invalid review artifact")
                     dst = res_dir / src.name
                     shutil.copy2(src, dst)
                     git_artifacts[key] = dst.name
@@ -148,6 +177,7 @@ def process_git_jobs_once(
             state = {
                 "job_slug": job_slug,
                 "status": "succeeded",
+                **metadata,
                 "bundle_sha256": digest,
                 "encoder_used": exec_res.encoder_used,
                 "cache_hits": exec_res.cache_hits,
@@ -179,13 +209,18 @@ def process_git_jobs_once(
             state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
             log(f"[maker2] Job '{job_slug}' FAILED: {exc}")
 
-        _run_git(repo_dir, "add", f"results/{job_slug}")
-        if _run_git(repo_dir, "status", "--porcelain").stdout.strip():
+        names = ["rendered_state.json", *state.get("git_artifacts", {}).values()]
+        if (res_dir / ".gitattributes").exists():
+            names.append(".gitattributes")
+        paths = [f"results/{job_slug}/{name}" for name in names]
+        _run_git(repo_dir, "add", "--", *paths)
+        if _run_git(repo_dir, "status", "--porcelain", "--", *paths).stdout.strip():
             _run_git(
                 repo_dir,
                 "commit",
                 "-m",
                 f"result({job_slug}): {state['status']} [{digest[:8]}]",
+                "--only", "--", *paths,
             )
             if sync_remote:
                 _run_git(repo_dir, "push")

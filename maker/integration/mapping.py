@@ -49,47 +49,143 @@ def render_index(graph, manifest, edit, audio_sha256):
     )
 
 
-def seal_mapping(registry, project_id, parent_sha256, job, results):
-    # Use the actual Git job, whose digest includes the mapping and excludes media.
-    def read(root, name):
-        return json.loads((root / name).read_bytes())
+def seal_mapping(
+    registry,
+    project_id,
+    parent_sha256,
+    job,
+    results,
+    *,
+    media=None,
+    preview=None,
+    final_review=None,
+    board=None,
+):
+    from .evidence import (
+        check_edit,
+        check_job,
+        check_result,
+        read_evidence,
+        check_source,
+        require,
+        review,
+    )
+    from .protocol import read_file
+    from maker.protocol.render_bundle import RenderManifest
 
-    index = read(job, "content_map.json")
-    if {"release_revision","published_revision","timeline_digest","final_revision"} & index.keys():
+    index = read_evidence(read_file(job, "content_map.json"))
+    if {
+        "release_revision",
+        "published_revision",
+        "timeline_digest",
+        "final_revision",
+        "mp4_sha256",
+        "mp4_size_bytes",
+        "bundle_sha256",
+        "qa_sha256",
+        "state_sha256",
+    } & index.keys():
         raise Error("RESERVED_REVISION_FIELD", project_id)
-    qa = read(results, "qa_report.json")
-    state = read(results, "rendered_state.json")
-    manifest = read(job, "render_manifest.json")
+    evidence = {
+        name: read_file(results, name)
+        for name in ("qa_report.json", "rendered_state.json")
+    }
+    qa = read_evidence(evidence["qa_report.json"])
+    state = read_evidence(evidence["rendered_state.json"])
+    evidence["render_manifest.json"] = read_file(job, "render_manifest.json")
+    raw_manifest = read_evidence(evidence["render_manifest.json"])
     bundle = compute_bundle_digest(job)
-    cursor = 0
-    clips = [(a["act_id"], clip) for a in manifest["acts"] for clip in a["video_clips"]]
-    for (act, clip), shot in zip(clips, index["shots"], strict=True):
-        if (
-            shot["act_id"] != act
-            or shot["start_frame"] != cursor
-            or shot["media_path"] != clip["media_path"]
-            or shot["source_in_ms"] != clip["source_in_ms"]
-            or shot["end_frame"] != cursor + clip["duration_frames"]
-            or shot["start_ms"] != round(cursor * 1000 / index["fps"])
-            or shot["end_ms"] != round(shot["end_frame"] * 1000 / index["fps"])
-        ):
-            raise Error("EDIT_MISMATCH", shot["shot_id"])
-        cursor = shot["end_frame"]
-    if not cursor or cursor != index["total_frames"] or manifest["fps"] != index["fps"]:
-        raise Error("EDIT_MISMATCH", project_id)
-    if (
-        index["project_id"] != project_id
-        or not all(x["job_slug"] == index["job_slug"] for x in (qa, state, manifest))
-        or state["bundle_sha256"] != bundle
-        or state["status"] != "succeeded"
-        or state["qa_ok"] is not True
-        or qa["ok"] is not True
-        or qa["render_mode"] != "final"
-        or manifest["render_mode"] != "final"
-        or qa["fps"] != index["fps"]
-        or qa["actual_frames"] != index["total_frames"]
-    ):
-        raise Error("FINAL_MISMATCH", project_id)
+    require(index["project_id"] == project_id, project_id)
+    meta = {}
+    # Retain the unversioned clip-only technical interchange. Never eligible for ready.
+    if "schema_version" not in raw_manifest and "content_digest" not in index:
+        require(
+            final_review is None
+            and preview is None
+            and set(raw_manifest) == {"job_slug", "render_mode", "fps", "acts"},
+            "legacy draft",
+        )
+        from .evidence import match
+
+        match(
+            [qa, state, qa.get("verify_video_output", {}).get("probe", {})],
+            bundle_sha256=bundle,
+            render_mode="final",
+            actual_frames=index["total_frames"],
+            fps=index["fps"],
+        )
+        require(
+            len({s["shot_id"] for s in index["shots"]}) == len(index["shots"]),
+            "shot_ids",
+        )
+        clips = [
+            (a["act_id"], c) for a in raw_manifest["acts"] for c in a["video_clips"]
+        ]
+        cursor = 0
+        for (act, clip), shot in zip(clips, index["shots"], strict=True):
+            require(clip["duration_frames"] > 0, act)
+            end = cursor + clip["duration_frames"]
+            require(
+                shot["act_id"] == act
+                and shot["start_frame"] == cursor
+                and shot["end_frame"] == end
+                and shot["media_path"] == clip["media_path"]
+                and shot["source_in_ms"] == clip["source_in_ms"]
+                and shot["start_ms"] == round(cursor * 1000 / index["fps"])
+                and shot["end_ms"] == round(end * 1000 / index["fps"]),
+                act,
+                "EDIT_MISMATCH",
+            )
+            cursor = end
+        require(
+            cursor
+            and cursor == index["total_frames"] == qa["actual_frames"]
+            and raw_manifest["fps"] == index["fps"] == qa["fps"]
+            and all(
+                x["job_slug"] == index["job_slug"] for x in (state, qa, raw_manifest)
+            )
+            and state["bundle_sha256"] == bundle
+            and state["status"] == "succeeded"
+            and state["qa_ok"] is True
+            and qa["ok"] is True
+            and qa["render_mode"] == raw_manifest["render_mode"] == "final",
+            project_id,
+        )
+    else:
+        check_job(job, index, bundle)
+        manifest = RenderManifest.model_validate(raw_manifest)
+        cuts = check_edit(index, manifest, job, media)
+        artifacts = state["git_artifacts"]
+        for k in ("subtitles", "contact_sheet", "cover"):
+            if k in artifacts:
+                name = artifacts[k]
+                require(
+                    name not in evidence
+                    and "/" not in name
+                    and name.lower().endswith((".srt", ".png", ".jpg", ".jpeg")),
+                    name,
+                )
+                evidence[name] = read_file(results, name)
+        meta = check_result(
+            index,
+            manifest,
+            qa,
+            state,
+            bundle,
+            cuts,
+            evidence.get(artifacts.get("subtitles")),
+        )
+        for sample in qa.get("review_frames", {}).get("samples", []):
+            name = sample["path"]
+            require(
+                name == f"frame_{sample['frame']:07d}.jpg"
+                and name == artifacts[f"sample_{sample['frame']}"],
+                name,
+            )
+            evidence[name] = read_file(results, name)
+            require(sha(evidence[name]) == sample["sha256"], name, "HASH_MISMATCH")
+        if (job / "source_map.json").exists():
+            evidence["source_map.json"] = read_file(job, "source_map.json")
     history = registry.rebuild(project_id)
 
     def find(h):
@@ -119,8 +215,9 @@ def seal_mapping(registry, project_id, parent_sha256, job, results):
         **index,
         final_revision=rev,
         bundle_sha256=bundle,
-        qa_sha256=sha((results / "qa_report.json").read_bytes()),
-        state_sha256=sha((results / "rendered_state.json").read_bytes()),
+        qa_sha256=sha(evidence["qa_report.json"]),
+        state_sha256=sha(evidence["rendered_state.json"]),
+        **meta,
     )
     mapping["timeline_digest"] = digest(mapping)
     path = f"render/{rev}/timeline_mapping.json"
@@ -139,16 +236,89 @@ def seal_mapping(registry, project_id, parent_sha256, job, results):
         )
     ]
     specs.extend(a.model_dump() for a in m.artifacts)
-    # Technical registration does not imply a final review or a publication.
+    decisions = list(m.decisions)
+    if preview or final_review:
+        require(preview and meta, "preview", "REVIEW_REQUIRED")
+        evidence["preview_review.json"] = preview.read_bytes()
+        source = (
+            read_evidence(evidence["source_map.json"])
+            if "source_map.json" in evidence
+            else None
+        )
+        check_source(
+            index,
+            source,
+            evidence["preview_review.json"],
+            cuts,
+            {a.sha256 for a in m.artifacts if a.kind == "script"},
+            board,
+        )
+    if final_review:
+        script_manifest, _, script_files = load_package(script["package_dir"])
+        approved = [
+            json.loads(script_files[a.path])
+            for a in script_manifest.artifacts
+            if a.id in script_manifest.decisions
+        ]
+        require(
+            script_manifest.status == "ready"
+            and any(
+                d["scope"] == "script" and d["decision"] == "approved" for d in approved
+            ),
+            "script",
+            "REVIEW_REQUIRED",
+        )
+        evidence["review_evidence.json"] = final_review.read_bytes()
+        record = read_evidence(evidence["review_evidence.json"])
+        review(mapping, record, "final")
+        key = f"decision_final_{rev}"
+        decisions.append(key)
+        decision = dict(
+            scope="final",
+            actor=record["actor"],
+            decision="approved",
+            subject_id=f"state_{rev}",
+            subject_sha256=mapping["state_sha256"],
+            observed_artifact_sha256=mapping["mp4_sha256"],
+            time_utc=record.get("recorded_at_utc", record.get("time_utc")),
+            evidence_ref=f"render/{rev}/review_evidence.json",
+        )
+        dest = f"decisions/{key}.json"
+        files[dest] = encode(decision)
+        specs.append(
+            dict(
+                id=key,
+                kind="decision",
+                path=dest,
+                depends_on=[f"state_{rev}", f"review_{rev}"],
+            )
+        )
+    for n, (name, content) in enumerate(evidence.items()):
+        key = {"rendered_state.json": "state", "review_evidence.json": "review"}.get(
+            name, f"evidence_{n}"
+        )
+        dest = f"render/{rev}/{name}"
+        files[dest] = content
+        specs.append(
+            dict(
+                id=f"{key}_{rev}",
+                kind="render_evidence",
+                path=dest,
+                depends_on=[f"timeline_{rev}"],
+            )
+        )
+    require(bundle == compute_bundle_digest(job), "bundle_sha256")
+
     receipt = registry.publish_revision(
         project_id=project_id,
         profile_id=m.profile_id,
         parent_sha256=parent_sha256,
         stage="final",
-        status="draft",
+        status="ready" if final_review else "draft",
+        **m.model_extra,
         files=files,
         artifact_specs=specs,
-        decisions=m.decisions,
+        decisions=decisions,
         gaps=m.gaps,
         input_digest=mapping["timeline_digest"],
         config_digest="CP/1.0",

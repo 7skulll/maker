@@ -836,7 +836,7 @@ class HardwareRenderEngine:
                 width=width,
                 ffmpeg_bin=self.settings.ffmpeg_bin,
             )
-            fut_sheet.result()
+            sheet = fut_sheet.result()
             loud = fut_loud.result() if fut_loud is not None else None
             fut_cover.result()
         verify_sec = round(time.time() - t_verify, 2)
@@ -874,6 +874,7 @@ class HardwareRenderEngine:
                 "verify_sec": verify_sec,
             },
             "verify_video_output": ver,
+            "contact_sheet_timestamps": (sheet or {}).get("timestamps", []),
             "loudness": loud,
         }
         if manifest.schema_version == 2:
