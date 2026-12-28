@@ -22,6 +22,9 @@
 2. **Windows 台式机（`maker2`：i7-14600KF + RTX 4060 纯硬件渲染服务器）—— 包圆全部像素计算**
    - 负责视频解码、裁切、画幅适配、拼接、动态预演与终片。使用 14600KF 多进程分片截帧（`workers=4..6`）+ RTX 4060 硬件 WebGL2 3D 渲染（Three.js 幕自动按 `preview`/`final` 注入画质档位，终片开启 4x MSAA + 2048 软阴影 + ACES + Bloom，并受 `MAKER2_THREE_MAX_WORKERS` / `MAKER2_THREE_PARALLEL_ACTS` 显存保护）+ 无损透明层（`alpha_codec="qtrle"`）+ RTX 4060 `h264_nvenc` 叠合/转场/电影调色颗粒/音画封装 + 分幕 SHA-256 缓存 + 12 宫格 Contact Sheet 与质检。
 
+   - maker2 已提供 Blender 官方 MCP 本机接入（`maker2 blender doctor/tools/call`，详见 [Blender MCP 接入](docs/blender_mcp.md)），用于复杂 3D 场景、风格化或授权写实人物的建模、动画、灯光和试渲染。创作者通过 MCP 完成场景并确认预览后，必须冻结 `.blend`、依赖资产和设置，再由独立后台 Blender 正式渲染；无人值守终片渲染不依赖 Agent 临时对话。
+   - maker1 的标准 V1/V2 路径不要求安装 Blender。maker1 不直接向 maker2 暴露或发送任意 Blender Python；3D 镜头先以需求、授权人物/动作资产和使用位置交接，maker2 本机制作与渲染。当前 Blender MCP 是本机创作工具，正式 `blender_scene` 工单类型和透明层自动合成尚未接入现有编译流程。
+
 ---
 
 ## 二、标准默认交付路径（优先 Gitee 共享工单仓库）

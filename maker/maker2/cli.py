@@ -13,6 +13,7 @@ import uvicorn
 
 from libs.media_kit import detect_hw_encoders
 
+from maker.adapters.blender_cli import blender_app
 from maker.adapters.jianying_cli import jianying_app
 from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
@@ -20,6 +21,7 @@ from maker.maker2.git_sync import process_git_jobs_once, watch_git_repo
 from maker.maker2.server import create_maker2_app
 
 app = typer.Typer(help="Maker2 (Windows GPU/CPU): hardware render server, local bundle renderer, and GPU doctor.")
+app.add_typer(blender_app, name="blender")
 app.add_typer(jianying_app, name="jianying")
 
 

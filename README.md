@@ -4,6 +4,7 @@
 
 - **固定复用底层库**：[`7skulll/libs@1cbcf7c`](https://github.com/7skulll/libs/commit/1cbcf7c384eeaad2a0baa512b6b95798192c1a2b)（内置 `detect_hw_encoders`、`h264_nvenc` / `h264_videotoolbox`、`qtrle` 无损透明层、`workers` 多进程分片并行、编码器感知/流复制拼接与并行 Contact Sheet）
 - **日常制作入口**：[视频制作规则与验收标准](docs/video_production_standard.md)
+- **Blender 官方 MCP 接入**：[maker2 Blender MCP](docs/blender_mcp.md)
 - **Agent 行为规范**：见 [AGENTS.md](AGENTS.md)（**禁止在 Mac 上直接跑全片长视频渲染**）
 - **双机架构设计文档**：见 [docs/windows_render_node_plan.md](docs/windows_render_node_plan.md)
 
