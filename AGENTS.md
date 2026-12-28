@@ -9,6 +9,7 @@
 1. **MacBook（`maker1`：总控大脑 + 创意导演台）—— 只做轻算力与 AI/Agent 决策**
    - ✅ 允许在 Mac 执行：
      - 选题、去 AI 味口播稿、导演包、分镜审阅、预算与选片、ffprobe 轻量分析和剪辑表编译；
+     - 可选外部素材采集：若用户提供已登录的 Google AI Pro 网页权益（Google Flow / Gemini），可按 [Google Pro 可选接入指南](docs/google_pro_media.md) 辅助生成关键帧与视频候选并归档至 `incoming/<task_id>/`；该渠道完全可选，无会员时正常使用其他平台、授权库存或零预算退路，且不改变 V1/V2 协议与 `maker2` 离线渲染边界；
      - Audio-First 配音合成使用项目配置的 MiniMax `speech-2.8-hd` API，与 SFX/BGM 混音。若 API 配置缺失或请求失败，先修复 MiniMax 配置或连接。
      - 编写自包含 HTML/Canvas/SVG 动效场景与 **Three.js 3D 场景**（全部使用相对路径，严禁硬编码 `/Users/` 或 `C:\`；3D 场景使用 `maker1 init-three <bundle_dir>` 注入离线 `vendor/maker-three.bundle.js`，详见 [Three.js 3D 管线规范](docs/threejs_pipeline.md)）；
      - **Layer 1 极速自检**：`maker1 audit <bundle_dir>`（DOM 硬检 + Three.js WebGL 上下文/防黑屏/跳跃帧确定性硬检与代表静帧）；

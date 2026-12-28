@@ -21,3 +21,4 @@ D=output/old_letter_demo/director
 - generation/production.md 为制作说明，manifest.json 记录每镜来源与复用、证据缺口、任务和预算。仅当前清单 card_hashes 列出的 cards/*.md 可用。修订后重新导出。estimated 是估时草案，未校验配音前不作正式排期。
 - ready 可并行，waiting 等待上游，selected 已人工选择，recheck 表示文件或需求变化，需重新指定候选。selections.json 按任务和需求指纹保留选择。重选同一需求覆盖当前选择，原始文件不动。只校验非空文件与 SHA-256，解码和剪辑验证留给 M4。
 - estimated_spend_usd 视作任务清单以外的预留。整单估价按任务号计一次，已选片也计入。生成预算为零、禁用扩散或超预算时，暂停新卡并返回状态码 1，制作说明保留替代方案。价格为计划估算，不发起付费调用。
+- 可选执行渠道：若使用 Google AI Pro 网页端（Google Flow + Gemini）执行任务卡，参数映射、实测边界与无会员降级路径见 [Google Pro 可选接入指南](google_pro_media.md)。
