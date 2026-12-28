@@ -14,6 +14,7 @@ build/
 # 生成产物与本地素材（体积大，不入库）
 output/
 materials/
+maker2_assets/
 .env
 .env.*
 .idea/

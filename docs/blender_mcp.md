@@ -2,6 +2,8 @@
 
 本接入层把 Blender Lab 官方 [`blender_mcp`](https://projects.blender.org/lab/blender_mcp) 作为 maker2 的本地 3D 镜头创作与检查工具。它用于用 Blender 制作复杂物体、写实人物、绑定动画、镜头和灯光，再把确认后的场景交给 maker2 渲染与合成。
 
+人物、衣服、环境和纹理候选见 [Blender 免费人物资产与素材库](blender_asset_library.md)。大型第三方文件保存在本机忽略目录 `maker2_assets/`，不进入 Git。
+
 ## 给 maker1 的双机变更说明（2026-12-28）
 
 - 标准 `maker1 → maker2` V1/V2 视频工单、审计、推拉工单和成片合成不变；maker1 不需要安装 Blender 或 Blender MCP。
