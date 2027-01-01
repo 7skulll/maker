@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import zipfile
 from pathlib import Path
@@ -153,6 +154,7 @@ def render_local(
 @app.command("watch-git")
 def watch_git(
     repo_dir: Path = typer.Argument(..., help="Local clone of shared Gitee/GitHub makerjobs repo"),
+    only_job: str | None = typer.Option(None, "--only-job", help="Process only this exact job slug, on every poll"),
     out_root: Path | None = typer.Option(None, "--out-root", help="Local directory for final .mp4 outputs"),
     poll_sec: float = typer.Option(20.0, "--poll-sec", help="Polling interval in seconds"),
     once: bool = typer.Option(False, "--once", help="Process pending jobs once and exit"),
@@ -172,10 +174,13 @@ def watch_git(
     data_dir: Path | None = typer.Option(None, "--data-dir", help="Cache directory"),
 ) -> None:
     """Watch shared Gitee/GitHub makerjobs repo, render new jobs on GPU/CPU, and push Contact Sheet + QA back."""
+    if only_job is not None and not re.fullmatch(r"[A-Za-z0-9_-]+", only_job):
+        raise typer.BadParameter("Expected one exact job slug", param_hint="--only-job")
     settings = Maker2Settings(data_dir=data_dir) if data_dir else Maker2Settings()
     if once:
         results = process_git_jobs_once(
             repo_dir,
+            only_job=only_job,
             settings=settings,
             mp4_output_root=out_root,
             sync_remote=not no_sync,
@@ -189,6 +194,7 @@ def watch_git(
         return
     watch_git_repo(
         repo_dir,
+        only_job=only_job,
         poll_interval_sec=poll_sec,
         settings=settings,
         mp4_output_root=out_root,

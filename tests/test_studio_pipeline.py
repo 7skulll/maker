@@ -377,3 +377,79 @@ def test_alpha_composite_cache_and_rate(scene, tmp_path, monkeypatch):
     )
     assert 105 < rgb[0] < 155 and 10 < rgb[2] < 48
     assert render()[1]
+
+
+def test_watch_git_one_job(scene, monkeypatch):
+    """Use the real CLI and a local Git repo, with the fixture scene driver."""
+    import hashlib
+    from typer.testing import CliRunner
+    from maker.maker2.cli import app
+    from maker.maker2 import git_sync
+
+    cfg, _, bundle = scene
+    repo = bundle.parents[1]
+    for args in (["init", "-q"], ["config", "user.name", "fixture"],
+                 ["config", "user.email", "fixture@example.invalid"]):
+        subprocess.run(["git", "-C", str(repo), *args], check=True)
+    unrelated = repo / "jobs" / "aaa_old"
+    unrelated.mkdir()
+    (unrelated / "render_manifest.json").write_text("invalid legacy job")
+
+    def render(self, path, output, **kwargs):
+        assert path == bundle
+        result = simulated_engine(self, path, output, **kwargs)
+        result.mp4_path.write_bytes(b"preview fixture")
+        return result
+
+    monkeypatch.setattr(HardwareRenderEngine, "execute_bundle", render)
+    args = ["watch-git", str(repo), "--data-dir", str(cfg.data_dir), "--no-sync", "--only-job"]
+    run = CliRunner().invoke
+    for slug in ("", " ", "../demo", "d*"):
+        assert run(app, [*args, slug, "--once"]).exit_code == 2
+    assert not (repo / "results").exists()
+    assert run(app, [*args, "absent", "--once"]).exit_code == 0
+    assert not (repo / "results/demo").exists()
+    cmd = [*args, "demo"]
+    first = run(app, [*cmd, "--once"])
+    assert first.exit_code == 0, first.output
+    state = repo / "results/demo/rendered_state.json"
+    pending = json.loads(state.read_bytes())
+    assert pending["status"] == "waiting_blender"
+    assert pending["received_at"] <= pending["blender_preview_at"]
+    assert run(app, [*cmd, "--once"]).exit_code == 0
+    assert json.loads(state.read_bytes()) == pending
+    item = pending["scenes"][0]
+    bj.freeze(cfg, item["id"], item["blend"])
+    # Stop the continuous watcher after two polls, including the cached result.
+    calls = []
+
+    def pause(seconds):
+        calls.append(seconds)
+        if len(calls) == 2:
+            raise SystemExit(0)
+
+    monkeypatch.setattr(git_sync, "time", SimpleNamespace(sleep=pause))
+    result = run(app, [*cmd, "--poll-sec", "3"])
+    assert result.exit_code == 0, result.output
+    assert calls == [3, 3]
+    done = json.loads(state.read_bytes())
+    assert done["status"] == "succeeded"
+    assert done["received_at"] == pending["received_at"]
+    assert done["blender_preview_at"] == pending["blender_preview_at"]
+    assert done["blender_preview_at"] <= done["render_started_at"] <= done["render_finished_at"] <= done["completed_at"]
+    assert done["mp4_sha256"] == hashlib.sha256(b"preview fixture").hexdigest()
+    assert done["mp4_size_bytes"] == len(b"preview fixture")
+    assert not (repo / "results/aaa_old").exists()
+
+
+def test_only_job_skips_stale_clone(tmp_path, monkeypatch):
+    from maker.maker2 import git_sync
+
+    cfg = Maker2Settings(data_dir=tmp_path / "data")
+    repo = tmp_path / "jobs-repo"
+    job = repo / "jobs" / "demo"
+    job.mkdir(parents=True)
+    (job / "render_manifest.json").write_text("stale")
+    monkeypatch.setattr(git_sync, "_run_git", lambda *a, **k: SimpleNamespace(returncode=1, stderr="offline"))
+    assert process_git_jobs_once(repo, only_job="demo", settings=cfg) == []
+    assert not (repo / "results" / "demo").exists()

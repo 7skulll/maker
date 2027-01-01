@@ -21,6 +21,10 @@ from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
 
 
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def _run_git(repo_dir: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "-C", str(repo_dir), *args],
@@ -92,6 +96,9 @@ def process_git_jobs_once(
         res_pull = _run_git(repo_dir, "pull", "--rebase", check=False)
         if res_pull.returncode != 0:
             log(f"[warn] git pull returned {res_pull.returncode}: {res_pull.stderr.strip()}")
+            if only_job is not None:
+                log(f"[maker2] Skipping '{only_job}' until the shared repo is up to date.")
+                return []
 
     jobs_root = repo_dir / "jobs"
     processed: list[dict[str, Any]] = []
@@ -101,17 +108,24 @@ def process_git_jobs_once(
     for manifest_path in sorted(jobs_root.glob("*/render_manifest.json")):
         job_dir = manifest_path.parent
         job_slug = job_dir.name
-        if only_job and job_slug != only_job:
+        if only_job is not None and job_slug != only_job:
             continue
         digest = compute_bundle_digest(job_dir)
         res_dir = repo_dir / "results" / job_slug
         state_file = res_dir / "rendered_state.json"
 
+        # Repeated polls of the same waiting job must not rewrite its timestamps.
+        received_at = _utc_now()
+        proof_at = None
         if state_file.exists():
             try:
                 prev = json.loads(state_file.read_text(encoding="utf-8"))
-                if prev.get("bundle_sha256") == digest and prev.get("status") == "succeeded":
-                    continue
+                if prev.get("bundle_sha256") == digest:
+                    if prev.get("status") == "succeeded":
+                        continue
+                    if prev.get("status") == "waiting_blender":
+                        received_at = prev.get("received_at") or received_at
+                        proof_at = prev.get("blender_preview_at")
             except Exception:
                 pass
 
@@ -123,6 +137,7 @@ def process_git_jobs_once(
         try:
             with staged_job(job_dir, digest, cfg.media_library or repo_dir, mp4_job_dir) as bundle:
                 manifest = load_manifest(bundle)
+                render_started_at = _utc_now()
                 exec_res = engine.execute_bundle(
                     bundle,
                     mp4_job_dir,
@@ -133,11 +148,17 @@ def process_git_jobs_once(
                         f"  [{job_slug}] {pct:5.1f}% | stage={st} | act={act or '-'} | cache_hits={hits}"
                     ),
                 )
+                render_finished_at = _utc_now()
             manifest = load_manifest(job_dir)
             qa = exec_res.qa_summary
             metadata = {"render_mode": manifest.render_mode}
             git_artifacts: dict[str, str] = {}
             (res_dir / ".gitattributes").write_bytes(b"* -text\n")
+            if manifest.render_mode == "preview" and exec_res.mp4_path.is_file():
+                metadata.update(
+                    mp4_sha256=sha256(exec_res.mp4_path),
+                    mp4_size_bytes=exec_res.mp4_path.stat().st_size,
+                )
             if manifest.render_mode == "final":
                 probe = qa["verify_video_output"]["probe"]
                 video = exec_res.mp4_path
@@ -188,7 +209,11 @@ def process_git_jobs_once(
                 "local_mp4_path": str(exec_res.mp4_path),
                 "git_artifacts": git_artifacts,
                 "qa_ok": bool(exec_res.qa_summary.get("ok", False)),
-                "completed_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "received_at": received_at,
+                "blender_preview_at": proof_at,
+                "render_started_at": render_started_at,
+                "render_finished_at": render_finished_at,
+                "completed_at": _utc_now(),
             }
             if exec_res.artifacts.get("acts_manifest"):
                 state["local_acts_manifest_path"] = str(exec_res.artifacts["acts_manifest"])
@@ -202,6 +227,7 @@ def process_git_jobs_once(
             for name in set(pending.values()):
                 shutil.copy2(mp4_job_dir/name,res_dir/name)
             state = dict(job_slug=job_slug, status="waiting_blender", bundle_sha256=digest,
+                         received_at=received_at, blender_preview_at=proof_at or _utc_now(),
                          scenes=exc.pending,git_artifacts=pending,render_mode=manifest.render_mode)
             state_file.write_text(json.dumps(state,indent=2),encoding="utf8")
             log(str(exc))
@@ -243,6 +269,7 @@ def process_git_jobs_once(
 def watch_git_repo(
     repo_dir: Path,
     *,
+    only_job: str | None = None,
     poll_interval_sec: float = 20.0,
     settings: Maker2Settings | None = None,
     mp4_output_root: Path | None = None,
@@ -256,10 +283,12 @@ def watch_git_repo(
 ) -> None:
     """Continuously watch a shared Gitee/GitHub jobs repo and render any new/updated jobs."""
     log = on_log or (lambda msg: None)
-    log(f"[maker2] Watching Git jobs repo: {repo_dir} (poll every {poll_interval_sec}s)...")
+    scope = f" | only job={only_job}" if only_job is not None else ""
+    log(f"[maker2] Watching Git jobs repo: {repo_dir}{scope} (poll every {poll_interval_sec}s)...")
     while True:
         process_git_jobs_once(
             repo_dir,
+            only_job=only_job,
             settings=settings,
             mp4_output_root=mp4_output_root,
             sync_remote=sync_remote,

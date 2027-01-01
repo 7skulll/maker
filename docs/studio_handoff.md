@@ -30,6 +30,19 @@ $jobs = 'D:\render_studio\makerjobs'
 
 ## Git 常驻与确认
 
+工单库保留旧任务时，优先指定完整工单名。下面的命令只接这一单，支持同名工单从预演切换到重新签发的终片。监听期间不要再开第二个进程。单次执行将 `--poll-sec 20` 换为 `--once`，在本机确认冻结后再跑一次。源码仓库的启动器是 `.\scripts\maker2.cmd`。
+
+```powershell
+$job = '替换为实际工单名'
+.\maker2.cmd watch-git $jobs --only-job $job --poll-sec 20
+```
+
+精确筛选区分大小写，不支持通配符。指定工单且拉取失败时跳过本轮，避免渲染过期副本。省略 `--only-job` 会检查库内所有任务，包括过去未完成的任务。
+
+`rendered_state.json` 中的 UTC 时间可用于分开统计接单 `received_at`、首批三维预览就绪 `blender_preview_at`、成功轮次引擎开始和结束 `render_started_at`、`render_finished_at`。同版反复轮询待冻结状态不会刷新前两个时间。三维预览到续跑的间隔包括审看和轮询，不算 GPU 渲染时间。无待冻结阶段时 `blender_preview_at` 为空。用 `mp4_sha256` 和 `mp4_size_bytes` 校验通过独立通道送达的有声 MP4。预演和终片分别归档。
+
+全库监听仅在确实要处理所有任务时使用。
+
 ```powershell
 .\maker2.cmd watch-git $jobs --poll-sec 20
 ```
