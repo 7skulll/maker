@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 from maker.maker1.bundler import load_manifest, validate_bundle_files
 from maker.protocol.media import contained, media_paths, check_media, sha256
+from .blender_jobs import WaitingBlender
 from .review_frames import frame_plan, extract_samples
 from maker.maker1.git_sync import compute_bundle_digest, init_jobs_repo
 from maker.maker2.config import Maker2Settings
@@ -121,6 +122,7 @@ def process_git_jobs_once(
 
         try:
             with staged_job(job_dir, digest, cfg.media_library or repo_dir, mp4_job_dir) as bundle:
+                manifest = load_manifest(bundle)
                 exec_res = engine.execute_bundle(
                     bundle,
                     mp4_job_dir,
@@ -154,7 +156,7 @@ def process_git_jobs_once(
                     qa[key] = value
                 exec_res.artifacts["qa_report"].write_bytes(json.dumps(qa, ensure_ascii=False, indent=2).encode())
             # Copy lightweight review artifacts into Git results/ (MP4 stays in local_outputs/, ignored by Git!)
-            for key in ("contact_sheet", "cover", "qa_report", "subtitles"):
+            for key in ("contact_sheet", "cover", "qa_report", "subtitles", "motion_peaks"):
                 src = exec_res.artifacts.get(key)
                 if src and src.exists():
                     if src.suffix.lower() not in {".png", ".jpg", ".json", ".srt"}:
@@ -194,6 +196,15 @@ def process_git_jobs_once(
                 state["local_jianying_plan_path"] = local_jianying_plan_path
             state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
             log(f"[maker2] Job '{job_slug}' succeeded in {exec_res.elapsed_sec:.1f}s -> {exec_res.mp4_path}")
+        except WaitingBlender as exc:
+            pending = {"blender_pending":"blender_pending.json"}
+            pending.update({"blender_"+p["act"]:p["preview"] for p in exc.pending})
+            for name in set(pending.values()):
+                shutil.copy2(mp4_job_dir/name,res_dir/name)
+            state = dict(job_slug=job_slug, status="waiting_blender", bundle_sha256=digest,
+                         scenes=exc.pending,git_artifacts=pending,render_mode=manifest.render_mode)
+            state_file.write_text(json.dumps(state,indent=2),encoding="utf8")
+            log(str(exc))
         except WaitingMedia as exc:
             state = dict(job_slug=job_slug, status="waiting_media", bundle_sha256=digest, error=str(exc))
             state_file.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")

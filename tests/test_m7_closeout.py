@@ -293,6 +293,7 @@ def test_history_guards(tmp_path):
 
 
 @pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.usefixtures("transport_only")
 def test_first_commit(tmp_path, version):
     _, job, _, index, manifest = setup(tmp_path, version)
     repo = tmp_path / "bus"
@@ -344,6 +345,7 @@ def test_first_commit(tmp_path, version):
     assert plan["contact_sheet"]["uncovered_shot_ids"] == ["H1"]
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_worker_return(tmp_path, monkeypatch):
     from maker.maker2 import git_sync, review_frames
     from maker.maker2.config import Maker2Settings

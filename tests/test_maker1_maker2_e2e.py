@@ -45,6 +45,7 @@ def test_render_manifest_rejects_absolute_paths() -> None:
         ActRenderSpec(act_id="bad_escape", html_path="../secret.html", duration_frames=12)
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_maker1_to_maker2_full_e2e_with_cache_and_auth(tmp_path: Path) -> None:
     # 1. Maker1 prepares portable relative-path bundle
     bundle_dir = tmp_path / "demo_bundle"
@@ -139,6 +140,7 @@ def test_maker1_to_maker2_full_e2e_with_cache_and_auth(tmp_path: Path) -> None:
         assert done2.cache_hits == 2
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_maker1_push_git_to_maker2_watch_git_e2e(tmp_path: Path) -> None:
     import subprocess
     from maker.maker1.git_sync import pull_result_from_git, push_bundle_to_git

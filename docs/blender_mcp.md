@@ -10,7 +10,7 @@
 - `maker1 jianying` 继续使用同一 STDIO MCP 客户端。通用 JSON-RPC/STDIO 实现从 `jianying_mcp.py` 抽到 `mcp_stdio.py`，原有导入路径和剪映行为保持兼容。
 - 当前 `maker2 blender doctor/tools/call` 是 maker2 本机的 3D 创作接入层。maker1 不通过局域网调用 maker2 的 Blender MCP，也不向 maker2 发送任意 Blender Python。
 - 需要 3D 镜头时，maker1 传递镜头需求、人物/动作资产和使用位置；maker2 本地用 MCP 制作并预览，确认后冻结 `.blend` 与依赖素材，再走后台 Blender 正式渲染。
-- 把 Blender 镜头作为正式 maker2 工单类型、自动输出透明层并进入现有合成器，属于下一阶段；当前提交先提供本机 MCP 操作、诊断、测试和一个可复现数字人实例。
+- 新版已支持 blender_scene 透明前景工单、预览、冻结和后台合成。详见[双机制作与 Windows 接班单](studio_handoff.md)。
 
 当前阶段提供 `maker2 blender` 命令组：
 
@@ -18,7 +18,7 @@
 - `tools`：列出官方服务提供的工具；
 - `call`：通过官方 STDIO 服务调用任一 Blender MCP 工具。
 
-该层不改变现有 V1/V2 渲染工单，也不把任意 Blender Python 暴露到 maker2 HTTP 服务。场景冻结、后台渲染工单和成片合成属于后续生产模式。
+该层不改变现有 V1/V2 渲染工单，也不把任意 Blender Python 暴露到 maker2 HTTP 服务。后台渲染仅使用本机安装的固定驱动和已冻结场景。
 
 ## 安装官方组件
 

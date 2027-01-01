@@ -99,11 +99,13 @@ def push_bundle_to_git(
     if missing:
         raise FileNotFoundError(f"Bundle missing referenced files: {missing}")
 
-    if manifest.schema_version == 2 and render_mode == "final" and manifest.render_mode != "final":
+    if (manifest.schema_version == 2 or any(a.blender_scene for a in manifest.acts)) and render_mode == "final" and manifest.render_mode != "final":
         raise ValueError("Compile an approved final edit first")
     if render_mode:
         manifest = manifest.model_copy(update={"render_mode": render_mode})
 
+    from .motion_gate import verify_release
+    verify_release(bundle_dir, render_mode)
     init_jobs_repo(repo_dir)
     if push_remote:
         _run_git(repo_dir, "pull", "--rebase", check=False)
@@ -171,7 +173,10 @@ def pull_result_from_git(job_slug: str, repo_dir: Path, *, pull_remote: bool = T
     if not state_file.exists():
         return {"ready": False, "job_slug": job_slug, "results_dir": str(res_dir)}
     state = json.loads(state_file.read_text(encoding="utf-8"))
+    from .motion_feedback import feedback
+    motion = feedback(repo_dir/"jobs"/job_slug, res_dir, state)
     return {
+        **({"motion_feedback": motion} if motion else {}),
         "ready": state.get("status") == "succeeded",
         "job_slug": job_slug,
         "results_dir": str(res_dir),

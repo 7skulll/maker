@@ -10,6 +10,7 @@ import typer
 from maker.adapters.jianying_cli import jianying_app
 from maker.integration.cli import app as cp_app
 from maker.maker1.bundler import audit_bundle, pack_bundle
+from maker.maker1 import motion_gate
 from maker.maker1.client import Maker2Client
 from maker.maker1.git_sync import init_jobs_repo, pull_result_from_git, push_bundle_to_git
 from maker.maker1.minimax_tts import MiniMaxTTSClient
@@ -69,15 +70,88 @@ def init_three(
 
 
 @app.command()
+def pilot(bundle_dir: Path, shot: str = "auto", critique: bool = False):
+    """仅抽查主过程、来源和邻镜。--critique 独立试审，不能签发。"""
+    from .pilot import run
+    try:
+        typer.echo(json.dumps(run(bundle_dir, shot, critique), ensure_ascii=False, indent=2))
+    except (ValueError, KeyError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command("init-motion")
+def init_motion(bundle_dir: Path):
+    """将镜头、投影、路径、机械触点和资料查验工具安装到工单 vendor 下。"""
+    import shutil
+    from maker import renderers
+    dest = bundle_dir / "vendor"
+    dest.mkdir(parents=True, exist_ok=True)
+    for name in ("camera2d.js", "motion3d.js", "stagekit.js", "mechanics.js"):
+        src = Path(renderers.__file__).parent / "templates" / name
+        target = dest/name
+        if target.exists() and target.read_bytes() != src.read_bytes():
+            raise typer.BadParameter(f"保留本地不同版本 {target}")
+        if not target.exists():
+            shutil.copyfile(src, target)
+        typer.echo(str(target))
+
+
+@app.command()
 def audit(
     bundle_dir: Path = typer.Argument(..., help="Directory containing render_manifest.json"),
     stills_dir: Path | None = typer.Option(None, "--stills-dir", help="Where to save Layer 1 still PNGs"),
+    fresh: bool = typer.Option(False, "--fresh", help="忽略幕缓存，完整重测"),
+    review: Path | None = typer.Option(None, "--review", help="已逐镜看图填写的 motion_review.json"),
+    director: Path | None = typer.Option(None, "--director", help="从同版导演包核对并生成动作三帧"),
 ) -> None:
     """Run Layer 1 DOM overflow/safe-zone hard-check and representative stills on Mac."""
-    res = audit_bundle(bundle_dir, stills_out_dir=stills_dir)
+    from maker.maker1.bundler import load_manifest
+
+    bundle_dir = bundle_dir.resolve()
+    motion_gate.receipt(bundle_dir).unlink(missing_ok=True)
+    if director is None:
+        for candidate in (bundle_dir.parent / "director", bundle_dir.parent.parent):
+            if (candidate / "storyboard.json").is_file():
+                from maker.director.motion import motion_sheet
+                sheet = motion_sheet(json.loads((candidate / "storyboard.json").read_text(encoding="utf8")))
+                manifest = load_manifest(bundle_dir)
+                if (sheet["timing"] == "audio_locked"
+                        and sum(a.duration_frames for a in manifest.acts) == sheet["frames"]
+                        and all(a.transition_in == "hard_cut" or not a.transition_sec for a in manifest.acts[1:])):
+                    director = candidate
+                    break
+    if director is not None:
+        from maker.director.motion import stage_actions
+
+        try:
+            stage_actions(director, bundle_dir)
+        except (ValueError, OSError, KeyError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+    token = motion_gate.fingerprint(bundle_dir)
+    out = stills_dir or bundle_dir / "_layer1_stills"
+    if out.resolve().is_relative_to(bundle_dir) and not out.resolve().is_relative_to(bundle_dir / "_layer1_stills"):
+        raise typer.BadParameter("工单内部抽帧请使用 _layer1_stills，或指定工单外部目录")
+    res = audit_bundle(bundle_dir, stills_out_dir=out, incremental=not fresh)
+    try:
+        motion_gate.finish(bundle_dir, load_manifest(bundle_dir), res, out, token, review)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise typer.BadParameter(f"动作复验失败 {exc}") from exc
+    if director is not None and (director / "production_time.jsonl").is_file():
+        from maker.director.workflow import record_time
+        elapsed = record_time(director, "review" if review else "audit",
+                              version=token, passed=res["ok"], **res["timings"])
+        res["timings"]["since_direct_s"] = elapsed
+        res["timings"]["remaining_to_10min_s"] = max(0, round(600 - elapsed, 2))
     typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
     if not res["ok"]:
         raise typer.Exit(code=1)
+
+
+def _checked(root, mode=None):
+    try:
+        return motion_gate.require_review(root, mode)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
 
 
 @app.command()
@@ -86,7 +160,11 @@ def pack(
     out: Path | None = typer.Option(None, "--out", help="Output .zip path"),
 ) -> None:
     """Validate bundle, generate HANDOFF.md, and pack into a portable zip."""
-    zip_path = pack_bundle(bundle_dir, output_zip=out)
+    _checked(bundle_dir)
+    try:
+        zip_path = pack_bundle(bundle_dir, output_zip=out)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     typer.echo(f"Packed portable bundle: {zip_path} ({zip_path.stat().st_size / (1024 * 1024):.2f} MB)")
 
 
@@ -103,6 +181,7 @@ def submit(
     contact_sheet_only: bool = typer.Option(False, "--contact-sheet-only", help="Only pull 1MB contact sheet + QA"),
 ) -> None:
     """Submit a render bundle to Maker2 (Windows 14600KF+4060) and optionally wait & pull results."""
+    _checked(bundle_path, mode)
     with Maker2Client(server, api_key=api_key) as client:
         job = client.submit_bundle(bundle_path, render_mode=mode, encoder=encoder, workers=workers)
         typer.echo(f"Submitted job {job.job_id} ({job.job_slug}) to {client.base_url} [mode={job.render_mode}]")
@@ -114,6 +193,11 @@ def submit(
                 f"  [{p.status}] {p.progress_pct:5.1f}% | stage={p.stage} | act={p.current_act or '-'} | cache_hits={p.cache_hits}"
             ),
         )
+        if final_job.status == "waiting_blender":
+            typer.echo(f"{job.job_id} 等待 Windows 确认并冻结场景。冻结后同一任务自动继续。")
+            if pull_dir:
+                client.pull_deliverables(job.job_id, pull_dir, contact_sheet_only=True)
+            return
         if final_job.status != "succeeded":
             typer.echo(f"Job failed: {final_job.error}", err=True)
             raise typer.Exit(code=1)
@@ -181,6 +265,7 @@ def push_git(
     no_push: bool = typer.Option(False, "--no-push", help="Commit locally without git push"),
 ) -> None:
     """Push a render bundle to shared Gitee/GitHub makerjobs repo for Windows Maker2 to pick up."""
+    _checked(bundle_dir, mode)
     res = push_bundle_to_git(bundle_dir, repo, render_mode=mode, push_remote=not no_push)
     typer.echo(json.dumps(res, ensure_ascii=False, indent=2))
 
@@ -209,7 +294,7 @@ def direct(
     from maker.director.workflow import direct as run_direct
 
     try:
-        typer.echo(str(run_direct(brief, response, output, style, feedback, verification)))
+        typer.echo(str(run_direct(brief, response, output, style, feedback, verification, require_motion=True)))
     except (OSError, ValueError, KeyError) as exc:
         raise typer.BadParameter(str(exc)) from exc
 
@@ -308,4 +393,60 @@ def compile_video(
         for item in results:
             typer.echo(str(item.artifact_path))
     except (OSError, ValueError, KeyError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command("stage-actions")
+def stage_actions_command(director: Path, bundle: Path):
+    """把已锁音轨的导演动作三帧映射到硬切工单，不覆盖现有动作。"""
+    from maker.director.motion import stage_actions
+
+    try:
+        typer.echo(str(stage_actions(director, bundle)))
+    except (ValueError, OSError, KeyError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command("init-presenter")
+def init_presenter_command(bundle: Path, voice: Path, fps: int = 30):
+    """用对齐的旁白干声生成离线讲解员脚本，按时间取开口幅度。"""
+    from maker.maker1.presenter import init_presenter
+
+    try:
+        typer.echo(str(init_presenter(bundle, voice, fps)))
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command()
+def compose(director: Path, recipe: Path, variant: str = "main", pilot: str | None = None, pick: Path | None = None, final: bool=False):
+    """锁音分镜编译为 Canvas 分幕工单。--pilot 镜号只构建试镜，--variant 切换机位。"""
+    from .compose import compile_shots
+    try:
+        typer.echo(str(compile_shots(director, recipe, variant, pilot, pick=pick, final=final)))
+    except (OSError, KeyError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+@app.command()
+def audition(director: Path, recipe: Path, shot: str = "auto",
+             variants: str = "all", critique: bool = False):
+    """同段试做多个版本，生成匿名对照页。--critique 逐版独立试审，不能签发。"""
+    from .audition import compare
+    try:
+        typer.echo(json.dumps(compare(director, recipe, shot, variants, critique),
+                              ensure_ascii=False, indent=2))
+    except (OSError, KeyError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
+@app.command()
+def crew(director: Path, recipe: Path, shot: str="auto", workers: int=2, timeout: int=360,
+         critique: bool=False, blender: bool=False, feedback: str="", expand: Path|None=None,
+         plan_only: bool=False):
+    """锁音后并行调度 Codex 作者。--plan-only 仅列任务，--expand 读取通过试审的候选 JSON。"""
+    from .crew import schedule
+    try:
+        result=schedule(director,recipe,shot,workers,timeout,critique,blender,feedback,expand,plan_only)
+        typer.echo(json.dumps(result,ensure_ascii=False,indent=2))
+    except (OSError,KeyError,ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc

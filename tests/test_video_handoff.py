@@ -143,6 +143,7 @@ def test_inbox(inbox):
         compile_edit(inbox)
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_wait_hash_recovery(inbox, tmp_path):
     bundle = compile_edit(inbox)
     repo = tmp_path / "bus"
@@ -224,6 +225,7 @@ def test_cache_isolation(tmp_path, monkeypatch):
     assert not run(a)
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_old_job_bus_and_waiting(inbox, tmp_path, monkeypatch):
     from maker.maker2.git_sync import process_git_jobs_once
     from maker.maker1.git_sync import pull_result_from_git

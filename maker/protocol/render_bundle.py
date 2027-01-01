@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
+from .blender import BlenderScene
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
@@ -60,7 +61,8 @@ class ActRenderSpec(BaseModel):
     """One self-contained act/scene in the render bundle."""
 
     act_id: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_\-]+$")
-    mode: Literal["opaque_html", "hybrid_overlay"] = "opaque_html"
+    mode: Literal["opaque_html", "hybrid_overlay", "blender_scene"] = "opaque_html"
+    blender_scene: BlenderScene | None = None
     renderer: Literal["auto", "html2d", "three"] = "auto"
     webgl: bool | None = None
     three_quality: ThreeQualitySpec | None = None
@@ -105,6 +107,13 @@ class ActRenderSpec(BaseModel):
 
     @model_validator(mode="after")
     def _check_hybrid(self) -> ActRenderSpec:
+        if (self.mode == "blender_scene") != (self.blender_scene is not None):
+            raise ValueError("blender_scene mode and description must match")
+        if self.blender_scene:
+            if self.plate_path or self.secondary_plate_path or self.video_clips:
+                raise ValueError("Blender foreground requires a dedicated HTML background")
+            if any(b.poses[-1].frame >= self.duration_frames for b in self.blender_scene.objects):
+                raise ValueError("Blender pose outside act")
         if self.video_clips:
             if self.mode != "hybrid_overlay" or self.plate_path or self.secondary_plate_path or self.secondary_plate_cut_sec:
                 raise ValueError("Video clips require hybrid_overlay without still plates")
@@ -179,7 +188,7 @@ class RenderManifest(BaseModel):
         video = any(a.video_clips for a in self.acts)
         if video != (self.schema_version == 2):
             raise ValueError("Video bundles require schema_version 2")
-        if video:
+        if video or any(a.blender_scene for a in self.acts):
             if len({a.act_id.casefold() for a in self.acts}) != len(self.acts):
                 raise ValueError("Duplicate act ID")
             if any(a.transition_in != "hard_cut" and a.transition_sec for a in self.acts[1:]):
@@ -192,7 +201,7 @@ class JobProgress(BaseModel):
 
     job_id: str
     job_slug: str
-    status: Literal["queued", "running", "succeeded", "failed", "canceled"]
+    status: Literal["queued", "running", "waiting_blender", "succeeded", "failed", "canceled"]
     render_mode: Literal["preview", "final"]
     stage: str = "queued"
     progress_pct: float = Field(default=0.0, ge=0.0, le=100.0)

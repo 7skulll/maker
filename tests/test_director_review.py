@@ -178,3 +178,83 @@ def test_unchanged_shot_cannot_close_return(tmp_path):
     review(root)
     with pytest.raises(ValueError, match="unchanged"):
         review(root, decide(root, "verify", "S1", "原样提交"))
+
+
+def test_repeated_outcome_and_unmapped_art(tmp_path):
+    from maker.director.review import inspect
+
+    root = produce(tmp_path)
+    pkg = read(root / "storyboard.json")
+    seq, *others = pkg["plan"]["sequences"]
+    seq["end_frame"] = others[-1]["end_frame"]
+    for other in others:
+        seq["shots"].extend(other["shots"])
+    pkg["plan"]["sequences"] = [seq]
+    pkg["brief"]["available_assets"] = [dict(asset_id="art", kind="image")]
+    for shot in seq["shots"]:
+        beat = shot["beats"][0]
+        beat["action"] = beat["focus_target"]
+        beat["state_change"] = "回到同一个结论"
+
+    def warnings():
+        return {f["finding_id"] for f in inspect(root, pkg)[0] if f["severity"] == "warning"}
+
+    key = f"motion-{seq['start_frame']}"
+    assert {key, "unmapped-images"} <= warnings()
+    beat["state_change"] = "暗面移动到右侧"
+    pkg["brief"]["available_assets"] = []
+    assert not {key, "unmapped-images"} & warnings()
+
+
+def test_motion_from_lunar_plan_to_bundle(tmp_path):
+    from maker.director.motion import stage_actions
+    from maker.maker1.action_review import parse_beats
+
+    def arrange(raw):
+        shot = raw["sequences"][1]["shots"][0]
+        raw["staging"][shot["shot_id"]]["motion"] = [dict(
+            beat_id="BS2", frames=[120, 159, 220], before="地球挡光的猜测",
+            camera="固定光线后沿交界线推进", sound="第159帧停声",
+            presenter="指向亮面，150帧退出",
+        )]
+
+    root = produce(tmp_path, change=arrange)
+    sheet = read(root / "motion_plan.json")
+    assert sheet["samples"][0]["focus"] == "明暗交界线"
+    report = review(root)
+    ids = {f["finding_id"] for f in report["findings"]}
+    assert "sample-0" in ids and "sample-120" not in ids
+    assert "指向亮面" in (root / "review.html").read_text()
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    manifest = dict(job_slug="lunar", project_name="月相", fps=sheet["fps"], acts=[
+        dict(act_id=key, duration_frames=duration, html_path="scene.html",
+             transition_in="hard_cut", mode="opaque_html")
+        for key, duration in [("A", 120), ("B", sheet["frames"] - 120)]
+    ])
+    write(bundle / "render_manifest.json", manifest)
+    result = CliRunner().invoke(app, ["stage-actions", str(root), str(bundle)])
+    assert result.exit_code == 0, result.output or result.exception
+    path = stage_actions(root, bundle)
+    sample = parse_beats(path.read_bytes(), {"B": 330})[0]
+    assert sample.frames == (0, 39, 100) and sample.act_id == "B"
+    assert read(path)["beats"][0]["global_frames"] == [120, 159, 220]
+    write(path, {"manual": True})
+    with pytest.raises(ValueError, match="已有"):
+        stage_actions(root, bundle)
+    assert read(path) == {"manual": True}
+    manifest["fps"] += 1
+    write(bundle / "render_manifest.json", manifest)
+    with pytest.raises(ValueError, match="帧率"):
+        stage_actions(root, bundle)
+
+
+@pytest.mark.parametrize("frames", [[0, 4, 120], [3, 3, 6], [1, 111, 116]])
+def test_motion_rejects_wrong_shot_or_hold(tmp_path, frames):
+    def arrange(raw):
+        shot = raw["sequences"][0]["shots"][0]
+        raw["staging"][shot["shot_id"]]["motion"] = [
+            dict(beat_id="BS1", frames=frames, before="地影", camera="固定", sound="静默")
+        ]
+    with pytest.raises(ValueError, match="动作三帧"):
+        produce(tmp_path, change=arrange)

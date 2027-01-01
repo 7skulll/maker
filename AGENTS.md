@@ -2,6 +2,25 @@
 
 > **每次执行视频任务先读本文件及[视频制作规则与验收标准](docs/video_production_standard.md)。** 2026-12-18 更新。按用户要求的阶段交付，不把技术试单当作正式制作。
 
+## 一分钟片的制作顺序
+
+锁音硬切 Canvas 项目按 director/shot_work.json 分镜分工，首次将 director/film.example.json 复制到项目根作为 film.json，核对画幅、素材、字幕和相机。优先用 maker1 compose "$D" "$N/film.json" --pilot SH09（替换为实际风险镜号），再对输出工单用 maker1 pilot --shot 同镜号 --critique。试镜时只写所需场景，先用粗动画确认因果与接触。修改后再试，未通过不可当作全片通过。可用 --variant 选择另一机位。定稿去掉 --pilot 生成 cut_main/bundle 和同源 preview.html。模板见 docs/video_production_standard.md。公共绘制代码放 common，每镜脚本只写差异，可由多个制作人按镜号分开编辑。保持独立盲审及有声确认。
+
+
+锁稿、音轨和证据齐备时争取 10 分钟内完成可审预演，定制片尽量控制在一小时内。以实测为准，超时不跳验收。导入分镜即读 director/pilot_plan.json，优先搭该连续段。用 maker1 init-motion 安装可复用工具。准备 actions.json 后执行 maker1 pilot "$B" --shot auto --critique，先解决试审指出的问题，再扩展全片。按实际风险可指定 --shot。试镜不能签发。
+
+按幕拆入口，保留同一工作目录及 _layer1_stills。改动后正常运行 audit，核对 timings.checked 和 observed_metrics.json。旧观察仅作草稿，仍需逐镜看图确认。相同位置连续两次退回就重设计动作和接镜。不得以改配色或重抽分代替。独立盲审、有声复核、交接全查不变。详见制作标准「一分钟片的计时与返工」。
+
+## 开始前先确认动作验收路径
+
+在仓库根目录 `export PYTHONPATH=.`。所有新视频（含只交本地 HTML 的有声预演）先看 `maker1 direct` 生成的 `director/benchmarks/*.jpg` 与 request.json 的 benchmarks。锁音稿逐镜提交 staging.motion，按第 21、22 条写 benchmark、mechanism、camera、三帧和接镜。多镜锁音稿在主过程后镜写 continuity，指向前镜已建立的参照物。先试做风险最高的连续段，示例见 docs/motion_direction.md「跨镜复验」。局部试验允许手标。禁止绕开 CLI 用底层函数、独立播放器、旧报告或自写脚本替代复验。未通过只能标返工样片，不交为通过版。
+
+`maker1 audit` 首次退出 1 时先查 technical_ok 和 motion_gate.errors。Agent 自己打开 motion_gate.board 指向的对照页及原始图，逐镜填 motion_gate.form 指向的文件。observed 写触发和可见结果，handoff_observed 写切点前后位置，comparison 写参考的具体差距。跨镜四帧另填 anchor_observed 和 change_observed。手标镜头写 shot_id，回看处另写幕内 cut_frame。有风险再填 risk_resolution 说明修复或保留证据。未兑现写 inspection=return 并返工，核对事实后写 inspection=recorded。制作方只记观察，无权给作品打分。改片后用新表，禁止批量确认。带 --review 复验到 ok=true，另做真实有声动态审片。不能代替用户批准。
+
+### 独立盲审和交接
+
+`audit --review` 自检材料完整后，Maker 自动调用独立 Codex 临时会话，只提供固定量表和对照图。不得由制作 Agent 另写评分、代签、修改验收代码、绕开命令或对同版反复抽分。按 motion_gate.independent 打开独立报告，硬性底线和盲审都要通过。退回后依据具体时段改片，换版重新取样。审片服务不可用时保持待审。pack、push-git、submit 交接前自动重新抽查和盲审，会消耗额外 Codex 额度。详见 docs/video_production_standard.md「独立视觉审片」。HTML 仅能在同版通过后标记为可交付预演。
+
 ## 一、核心硬件分工红线（禁止在 Mac 上跑长视频渲染！）
 
 本仓库已拆分为两套协同系统，**严格按算力特长分工**：
@@ -24,7 +43,7 @@
    - 负责视频解码、裁切、画幅适配、拼接、动态预演与终片。使用 14600KF 多进程分片截帧（`workers=4..6`）+ RTX 4060 硬件 WebGL2 3D 渲染（Three.js 幕自动按 `preview`/`final` 注入画质档位，终片开启 4x MSAA + 2048 软阴影 + ACES + Bloom，并受 `MAKER2_THREE_MAX_WORKERS` / `MAKER2_THREE_PARALLEL_ACTS` 显存保护）+ 无损透明层（`alpha_codec="qtrle"`）+ RTX 4060 `h264_nvenc` 叠合/转场/电影调色颗粒/音画封装 + 分幕 SHA-256 缓存 + 12 宫格 Contact Sheet 与质检。
 
    - maker2 已提供 Blender 官方 MCP 本机接入（`maker2 blender doctor/tools/call`，详见 [Blender MCP 接入](docs/blender_mcp.md)），用于复杂 3D 场景、风格化或授权写实人物的建模、动画、灯光和试渲染。创作者通过 MCP 完成场景并确认预览后，必须冻结 `.blend`、依赖资产和设置，再由独立后台 Blender 正式渲染；无人值守终片渲染不依赖 Agent 临时对话。
-   - maker1 的标准 V1/V2 路径不要求安装 Blender。maker1 不直接向 maker2 暴露或发送任意 Blender Python；3D 镜头先以需求、授权人物/动作资产和使用位置交接，maker2 本机制作与渲染。当前 Blender MCP 是本机创作工具，正式 `blender_scene` 工单类型和透明层自动合成尚未接入现有编译流程。
+   - maker1 的标准 V1/V2 路径不要求安装 Blender。maker1 不直接向 maker2 暴露或发送任意 Blender Python；3D 镜头先以需求、授权人物/动作资产和使用位置交接，maker2 本机制作与渲染。Blender MCP 用于本机创作。`blender_scene` 工单支持声明式几何或本机登记的已打包场景。按 [Windows 接班单](docs/studio_handoff.md) 查看预览、确认冻结后由后台渲染透明前景。Mac 的 HTML 只显示底层，合成效果须在 Windows 复核。
 
 ---
 
@@ -45,13 +64,16 @@
 下例为 V2。按实际项目替换变量，若已核对库存，编译时继续传 `--assets`。V1 从已有工单执行 audit。各阶段分开运行。
 
 ```bash
+export PYTHONPATH=.
 M=.venv/bin/maker1
 D=output/my_project/director
 J=my_job_slug
 B="$D/bundles/$J"
 R=~/Desktop/makerjobs
 "$M" compile-video "$D" --mode preview
-"$M" audit "$B"
+"$M" audit "$B" --director "$D"
+# 分步执行。逐镜查图、返工、填表后以本次 motion_gate.form 实际路径复验
+"$M" audit "$B" --director "$D" --review "$B/_layer1_stills/motion_review.json"
 ```
 
 确认 `ok=true`、`dom_overflow=False`、`safe_zone_violation=False`、`failed_fonts=[]` 和 0 绝对路径，查看代表静帧确认无叠字。独立同步选中媒体到 Windows 工单库的 `media/` 或 `MAKER2_MEDIA_LIBRARY` 下的 `media/`。Git 仅传小资源。若媒体尚未到达，明确交接状态为等待媒体。
@@ -108,3 +130,17 @@ R=~/Desktop/makerjobs
   - 实际画幅、fps、帧数、时长、`qa_ok`、响度（LUFS）、是否使用原素材及待复核项；
   - Windows 实际视频绝对路径，以 `rendered_state.json` 的 `local_mp4_path` 为准，区分 preview 与 final；
   - 提示 Mac 端执行 `.venv/bin/maker1 pull-git <job_slug> --repo ~/Desktop/makerjobs` 拉回 12 宫格审片。
+
+### 动作审阅（含手写 HTML 工单）
+
+制作前按 maker/director/instructions.md 第 9、10 条拆解参考与静音反查。手写场景也须对照本版导演包。先用最容易退化成字卡的一段做验证。为关键动作在工单根目录写 actions.json，每条用幕内原始帧率的三帧（递增、从 0 开始），例如
+```json
+{"beats":[{"act_id":"B1","frames":[5,50,95],"before":"手指悬停","action":"按下原信链接","consequence":"客户原文展开","benchmark":"relay","mechanism":"指针下压，原文从链接位置向右展开","camera":"跟随光标推至链接近景","handoff":"原文首行留在右上接下一镜"}]}
+```
+maker1 audit 分列 technical_ok 和动作检查，两者均通过才有 ok=true。Agent 主动查看 _layer1_stills/action_*.jpg，核对意图与实际可见结果。missing、incomplete、repeated_frame 必须追查，静止有理由可保留。抽帧只覆盖所列 HTML，不能代替合成和有声审片。把发现、修复和未验证项写入项目记录，无需让用户逐镜检查。
+
+纯代码动效项目含手写场景，执行 maker/director/instructions.md 第 11 条。参考片为 v0d00fg10000db2eannog65gmfnr0ep0.MP4，基准是动作表现。项目案例和实现见 docs/code_motion_benchmark.md。
+
+动作与叙事分镜同时对照 [多头注意力与诗云](docs/code_motion_benchmark.md)，执行 maker/director/instructions.md 第 12–14 条。按镜头任务选参考，分别记录两项实看差距。
+
+后续各题材及手写试镜执行 [从导演决定到动作复验](docs/motion_direction.md) 和 maker/director/instructions.md 第 15–22 条。制作前看本版 motion_plan.json。已锁定、全长硬切且标好动作的同版工单优先用 maker1 audit "$B" --director "$D"；转场、手写片和局部试验按上文手标。讲解员按叙事需要选用，先查手势遮挡与退出时机。

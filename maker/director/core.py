@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints, model_serializer
 
 from maker.contracts.director import (
     DirectorPlan,
@@ -15,6 +15,8 @@ from maker.contracts.director import (
     ReviewFinding,
     ms_to_frames,
 )
+from .benchmark import library
+from .continuity import Continuity
 from .routing import GenerationTask, resolve
 from .io import load_director_input, _load_cues_file
 
@@ -41,12 +43,53 @@ class Decision(Record):
     fallback: Text
 
 
+class MotionCue(Record):
+    beat_id: Text
+    frames: tuple[StrictInt, StrictInt, StrictInt]
+    before: Text
+    camera: Text
+    sound: Text
+    presenter: Text | None = None
+    continuity: Continuity | None = None
+    benchmark: Text | None = None
+    mechanism: Text | None = None
+    hold_reason: Text | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        data = handler(self)
+        for key in ("benchmark", "mechanism", "hold_reason", "continuity"):
+            if data[key] is None:
+                del data[key]
+        return data
+
+
 class Staging(Record):
     depth: Text
     gaze: Text
     axis: Text
     transition: Text
     hold_frames: int = Field(ge=0)
+    motion: list[MotionCue] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler):
+        # Keep previously locked staging and its revision fingerprint intact.
+        data = handler(self)
+        if not self.motion:
+            data.pop("motion", None)
+        return data
+
+    def check_motion(self, shot):
+        beats = {b.beat_id: b for b in shot.beats}
+        for cue in self.motion:
+            beat = beats.get(cue.beat_id)
+            a, b, c = cue.frames
+            if (not beat or not beat.focus_target.strip() or not beat.state_change.strip()
+                    or not shot.start_frame <= a < b < c < shot.end_frame
+                    or not beat.start_frame <= b < beat.end_frame):
+                raise ValueError(f"{shot.shot_id}: 动作三帧须在本镜内递增，中帧须在对应 Beat 内，焦点和结果不能为空")
+
 
 
 class ContentLink(Record):
@@ -122,6 +165,7 @@ def prepare(path: Path, style=None, previous=None, feedback="", *, source=None):
         feedback=feedback,
         instructions=(ROOT / "instructions.md").read_text(encoding="utf8"),
         handbook=handbook,
+        benchmarks=library(),
         schema=Response.model_json_schema(),
         previous=previous,
     )
@@ -245,6 +289,7 @@ def compile_plan(request, raw):
     assets = {a["asset_id"]: a for a in b["available_assets"]}
     for key, s in shots.items():
         st = r.staging[key]
+        st.check_motion(s)
         expected = [
             c["cue_id"]
             for c in cues

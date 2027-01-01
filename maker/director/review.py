@@ -129,6 +129,28 @@ def inspect(root, pkg):
                 "核对虚构标记与出处",
                 s,
             )
+    for seq in p.sequences:
+        if not any(pkg["response"]["staging"].get(s.shot_id, {}).get("motion") for s in seq.shots):
+            flag(f"sample-{seq.start_frame}", "warning", "shots",
+                 f"{seq.sequence_id} 缺少可回看的关键动作",
+                 "在 staging.motion 标出动作前、触发、结果三帧。静止证据镜可记录保留原因", seq)
+        beats = [beat for shot in seq.shots for beat in shot.beats]
+        if (len(seq.shots) >= 3 and beats
+                and len({beat.state_change.strip() for beat in beats}) == 1
+                and all(beat.action.strip() == beat.focus_target.strip() for beat in beats)):
+            flag(
+                f"motion-{seq.start_frame}", "warning", "shots",
+                f"{seq.sequence_id} 的 {len(seq.shots)} 镜共用同一结果，动作与焦点逐条雷同",
+                "选一个能跨镜追踪的物体，分镜写清触发、运动、受阻或落定后的可见变化，静音复验",
+                seq,
+            )
+    if (all(s.visual_source == "diagram" and not s.asset_id for s in shots)
+            and any(a["kind"] == "image" for a in assets.values())):
+        flag(
+            "unmapped-images", "warning", "routing",
+            "库存有图片，全片仅登记为无素材图解",
+            "核对实际用图的镜号和素材 ID，说明图中动作如何接入下一镜。纯图解可说明未用图理由",
+        )
     if all(s.visual_source == "typography" for s in shots):
         flag(
             "titles",

@@ -9,6 +9,7 @@ from typing import Any
 
 from libs.motion_kit import audit_html_frames, render_html_still
 
+from maker.maker1.action_review import action_review
 from maker.protocol.render_bundle import ActRenderSpec, RenderManifest
 from maker.protocol.media import check_media, contained, media_paths
 from maker.renderers.three_runtime import (
@@ -60,23 +61,37 @@ def audit_bundle(
     bundle_dir: Path,
     *,
     stills_out_dir: Path | None = None,
+    only: set[str] | None = None,
+    incremental: bool = False,
     sample_ratios: tuple[float, ...] = (0.0, 0.55, 0.95),
 ) -> dict[str, Any]:
     """Run Layer 1 DOM/WebGL hard-check and representative still capture on Mac before dispatching to Maker2."""
     bundle_dir = Path(bundle_dir).resolve()
     manifest = load_manifest(bundle_dir)
-    missing = validate_bundle_files(bundle_dir, manifest)
+    selected = [a for a in manifest.acts if only is None or a.act_id in only]
+    if not selected:
+        raise ValueError("没有可审阅的幕")
+    missing = validate_bundle_files(bundle_dir, manifest.model_copy(update={"acts":selected}))
     if missing:
         raise FileNotFoundError(f"Bundle is missing referenced files: {missing}")
 
     stills_dir = stills_out_dir or (bundle_dir / "_layer1_stills")
     stills_dir.mkdir(parents=True, exist_ok=True)
 
-    act_reports: dict[str, Any] = {}
-    all_ok = True
-    three_act_ids: list[str] = []
+    from concurrent.futures import ThreadPoolExecutor
+    from time import monotonic
+    from . import iteration
+    start = monotonic()
+    current, cached = {}, {}
+    if only is None and incremental and (bundle_dir / "actions.json").is_file():
+        try:
+            current, cached = iteration.load(bundle_dir, manifest, sample_ratios, stills_dir)
+        except (OSError, KeyError, TypeError, ValueError, AttributeError):
+            pass  # malformed actions still go through the normal diagnostic path
 
-    for act in manifest.acts:
+    def technical(act):
+        if act.act_id in cached:
+            return cached[act.act_id]["act"]
         html_file = bundle_dir / act.html_path
         tf = act.duration_frames
         frames = sorted({max(0, min(tf - 1, int(round((tf - 1) * r)))) for r in sample_ratios})
@@ -85,7 +100,6 @@ def audit_bundle(
         use_three = is_three_act(act, html_file)
 
         if use_three:
-            three_act_ids.append(act.act_id)
             overrides = act.three_quality.model_dump(exclude_none=True) if act.three_quality else None
             audit_props = merge_three_props(act.props, tier="audit", overrides=overrides)
             audit = audit_three_html_frames(
@@ -102,9 +116,7 @@ def audit_bundle(
                 still_out_path=still_path,
             )
             ok = bool(audit.get("ok", False))
-            if not ok:
-                all_ok = False
-            act_reports[act.act_id] = {
+            return {
                 "ok": ok,
                 "renderer": "three",
                 "webgl_ok": audit.get("webgl_ok"),
@@ -142,9 +154,7 @@ def audit_bundle(
                 allowed_local_roots=[bundle_dir],
             )
             ok = bool(audit.get("ok", False))
-            if not ok:
-                all_ok = False
-            act_reports[act.act_id] = {
+            return {
                 "ok": ok,
                 "renderer": "html2d",
                 "dom_overflow": audit.get("dom_overflow"),
@@ -154,13 +164,25 @@ def audit_bundle(
                 "frames_checked": frames,
             }
 
+    # Each worker owns its Playwright instances. Keep GPU-heavy audits serial.
+    workers = 1 if any(is_three_act(a, bundle_dir/a.html_path) for a in selected) else 2
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        act_reports = dict(zip((a.act_id for a in selected), pool.map(technical, selected)))
+    all_ok = all(x["ok"] for x in act_reports.values())
+    three_act_ids = [k for k,v in act_reports.items() if v["renderer"] == "three"]
+    split = monotonic()
     summary = {
         "ok": all_ok,
         "job_slug": manifest.job_slug,
-        "act_count": len(manifest.acts),
+        "act_count": len(selected),
         "three_acts": three_act_ids,
         "acts": act_reports,
+        "action_review": action_review(bundle_dir, manifest, stills_dir, three_act_ids, cached, only) if all_ok else {"status": "skipped"},
     }
+    if current and summary["action_review"]["status"] == "sampled":
+        iteration.save(stills_dir, current, summary)
+    summary["timings"] = dict(technical_s=round(split-start,3), samples_s=round(monotonic()-split,3),
+                              cached=list(cached), checked=[k for k in act_reports if k not in cached])
     (stills_dir / "layer1_audit.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -220,6 +242,8 @@ def pack_bundle(bundle_dir: Path, output_zip: Path | None = None) -> Path:
     if missing:
         raise FileNotFoundError(f"Cannot pack bundle; missing files: {missing}")
 
+    from . import motion_gate
+    record = motion_gate.verify_release(bundle_dir)
     write_handoff_readme(bundle_dir, manifest)
     out_zip = Path(output_zip) if output_zip else bundle_dir.parent / f"{manifest.job_slug}_bundle.zip"
     out_zip.parent.mkdir(parents=True, exist_ok=True)
@@ -233,4 +257,6 @@ def pack_bundle(bundle_dir: Path, output_zip: Path | None = None) -> Path:
             if any(part in skip_dirs or part.startswith(".") for part in rel.parts):
                 continue
             zf.write(file_path, arcname=rel.as_posix())
+    record["input"] = motion_gate.fingerprint(out_zip)
+    motion_gate.write(motion_gate.receipt(out_zip), record)
     return out_zip

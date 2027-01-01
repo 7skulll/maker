@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from libs.media_kit import detect_hw_encoders
 
+from maker.maker2.blender_jobs import WaitingBlender, folder_for
 from maker.maker2.config import Maker2Settings
 from maker.maker2.engine import HardwareRenderEngine
 from maker.protocol.render_bundle import JobProgress, RenderManifest
@@ -149,6 +150,19 @@ class _Maker2Store:
             ).fetchall()
             return [self._row_to_progress(r) for r in rows]
 
+    def resume_frozen(self, cfg):
+        with self._lock, self._conn() as conn:
+            rows = conn.execute("SELECT job_id,output_dir FROM render_jobs WHERE status='waiting_blender'").fetchall()
+            for row in rows:
+                try:
+                    pending = json.loads((Path(row["output_dir"])/"blender_pending.json").read_bytes())
+                    ready = pending and all((folder_for(cfg,p["id"])/"frozen.json").is_file() for p in pending)
+                except (OSError,KeyError,ValueError,TypeError):
+                    continue
+                if ready:
+                    conn.execute("UPDATE render_jobs SET status='queued', stage='queued', error=NULL WHERE job_id=?",
+                                 (row["job_id"],))
+
     def claim_next_queued(self) -> dict[str, Any] | None:
         with self._lock, self._conn() as conn:
             row = conn.execute(
@@ -220,6 +234,7 @@ def create_maker2_app(settings: Maker2Settings | None = None, *, start_worker: b
 
     def _worker_loop() -> None:
         while not stop_event.is_set():
+            store.resume_frozen(cfg)
             row = store.claim_next_queued()
             if row is None:
                 wake_event.wait(timeout=0.5)
@@ -248,6 +263,11 @@ def create_maker2_app(settings: Maker2Settings | None = None, *, start_worker: b
                     elapsed_sec=res.elapsed_sec,
                     artifacts_json=json.dumps({k: p.name for k, p in res.artifacts.items()}),
                 )
+            except WaitingBlender as exc:
+                files={"blender_pending":"blender_pending.json"}
+                files.update({"blender_"+p["act"]:p["preview"] for p in exc.pending})
+                store.update_job(jid,status="waiting_blender",stage="waiting_blender",
+                                 artifacts_json=json.dumps(files))
             except Exception as exc:
                 store.update_job(jid, status="failed", stage="failed", error=str(exc))
 

@@ -60,19 +60,21 @@ def doctor(
 def serve(
     host: str = typer.Option("0.0.0.0", "--host", help="Bind host (0.0.0.0 for Tailscale/LAN access)"),
     port: int = typer.Option(8090, "--port", help="Bind port"),
-    data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Job & NVMe cache storage directory"),
+    data_dir: Path | None = typer.Option(None, "--data-dir", help="Job & NVMe cache storage directory"),
     api_key: str = typer.Option("", "--api-key", help="Optional X-API-Key secret"),
     workers: int | None = typer.Option(None, "--workers", help="Default Chromium parallel shard workers"),
 ) -> None:
     """Start the Maker2 FastAPI GPU/CPU render server with live Web dashboard."""
-    overrides: dict[str, object] = {"host": host, "port": port, "data_dir": data_dir}
+    overrides: dict[str, object] = {"host": host, "port": port}
+    if data_dir is not None:
+        overrides["data_dir"] = data_dir
     if api_key:
         overrides["api_key"] = api_key
     if workers is not None:
         overrides["default_workers"] = workers
     settings = Maker2Settings(**overrides)  # type: ignore[arg-type]
     fastapi_app = create_maker2_app(settings, start_worker=True)
-    typer.echo(f"Starting Maker2 Render Server on http://{host}:{port} (data_dir={data_dir})")
+    typer.echo(f"Starting Maker2 Render Server on http://{host}:{port} (data_dir={settings.data_dir})")
     uvicorn.run(fastapi_app, host=host, port=port, log_level="info")
 
 
@@ -93,18 +95,26 @@ def render_local(
         "--jianying-plan",
         help="After rendering, generate an offline Jianying official MCP plan from the rendered outputs",
     ),
-    data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Cache directory"),
+    data_dir: Path | None = typer.Option(None, "--data-dir", help="Cache directory"),
 ) -> None:
     """Directly render a handoff bundle directory or .zip on this Windows machine (ideal for Windows Agent handoff)."""
-    settings = Maker2Settings(data_dir=data_dir)
+    settings = Maker2Settings(data_dir=data_dir) if data_dir else Maker2Settings()
     engine = HardwareRenderEngine(settings)
     bundle_path = Path(bundle_path).resolve()
+
+    def execute(*args,**kwargs):
+        from .blender_jobs import WaitingBlender
+        try:
+            return engine.execute_bundle(*args,**kwargs)
+        except WaitingBlender as exc:
+            typer.echo(json.dumps(dict(status="waiting_blender",scenes=exc.pending),indent=2))
+            raise typer.Exit(3) from exc
 
     if bundle_path.is_file() and bundle_path.suffix.lower() == ".zip":
         with tempfile.TemporaryDirectory(prefix="maker2_local_") as tmp_dir:
             with zipfile.ZipFile(bundle_path, "r") as zf:
                 zf.extractall(tmp_dir)
-            res = engine.execute_bundle(
+            res = execute(
                 Path(tmp_dir),
                 out,
                 render_mode_override=mode,
@@ -116,7 +126,7 @@ def render_local(
                 ),
             )
     else:
-        res = engine.execute_bundle(
+        res = execute(
             bundle_path,
             out,
             render_mode_override=mode,
@@ -159,10 +169,10 @@ def watch_git(
         "--jianying-plan",
         help="After each render, generate an offline Jianying MCP plan alongside local_outputs/<job_slug>/",
     ),
-    data_dir: Path = typer.Option(Path("./maker2_data"), "--data-dir", help="Cache directory"),
+    data_dir: Path | None = typer.Option(None, "--data-dir", help="Cache directory"),
 ) -> None:
     """Watch shared Gitee/GitHub makerjobs repo, render new jobs on GPU/CPU, and push Contact Sheet + QA back."""
-    settings = Maker2Settings(data_dir=data_dir)
+    settings = Maker2Settings(data_dir=data_dir) if data_dir else Maker2Settings()
     if once:
         results = process_git_jobs_once(
             repo_dir,
@@ -189,3 +199,19 @@ def watch_git(
         jianying_plan=jianying_plan,
         on_log=typer.echo,
     )
+
+
+@app.command("motion-scan")
+def motion_scan(bundle_dir: Path, video: Path, output: Path):
+    """对已有同版预演或终片逐帧查找变化峰值。输出到新目录，不签发。"""
+    from maker.maker1.bundler import load_manifest
+    from .motion_scan import scan
+    manifest = load_manifest(bundle_dir)
+    fps = manifest.fps
+    if manifest.render_mode == "preview" and manifest.schema_version == 1 and not any(a.blender_scene for a in manifest.acts):
+        fps = min(15, fps)
+    output.mkdir(parents=True, exist_ok=False)
+    report = scan(bundle_dir, manifest, video, fps, output/"motion_peaks.jpg", Maker2Settings())
+    path = output/"motion_scan.json"
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf8")
+    typer.echo(str(path))

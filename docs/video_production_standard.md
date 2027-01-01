@@ -25,7 +25,7 @@ Agent 负责创意判断、提出替代方案和读图。Python 负责结构、�
 - **证据**。保留出处、原始上下文和授权记录。虚构、重建、模拟、类比须清晰标注，不得冒充实验或历史原件。按缺口序号用 `gap_overlays` 关联未知标注；人工确认标注覆盖正确区间并且画面没有暗示未经证实的结论。
 - **声音**。共用同一帧坐标安排环境声、动作声、音乐起落和留白。动作声对齐接触帧，旁白清楚，切点无爆音或突兀截断。主音轨目标 −14 LUFS，记录实测值和真峰值。M4 测试采用 ±1 LU 容差，平台另有要求时单独记录。
 
-美术按项目选用 [电影科学](../maker/director/visual_bibles/cinematic_science_v1.md) 或 [墨线档案](../maker/director/visual_bibles/ink_archive_v1.md)。电影科学默认自然侧光、石墨灰与骨白、单镜一个强调色。字幕默认无胶囊，复杂背景局部压暗。默认关闭常驻导航、便签、无语义粒子和整屏复述。双机核对字体来源、版本、字重和回退。避免烧录字幕与播放器字幕重复显示。风格偏离记录镜号和理由，未经确认的建议不升为全局硬要求。
+美术可先看[三套候选风格与同题试镜](art_direction/README.md)，也可沿用 [电影科学](../maker/director/visual_bibles/cinematic_science_v1.md) 或 [墨线档案](../maker/director/visual_bibles/ink_archive_v1.md)。电影科学默认自然侧光、石墨灰与骨白、单镜一个强调色。字幕默认无胶囊，复杂背景局部压暗。默认关闭常驻导航、便签、无语义粒子和整屏复述。双机核对字体来源、版本、字重和回退。避免烧录字幕与播放器字幕重复显示。风格偏离记录镜号和理由，未经确认的建议不升为全局硬要求。
 
 ## 3. 导演包、任务与剪辑
 
@@ -82,3 +82,47 @@ Layer 1 / qa_ok / 响度与真峰值 / 切点与字幕 / 有声审片依据
 问题帧区间 / 责任模块 / 复验条件 / 保留理由
 Gitee 结果目录 / Windows 实际视频路径 / 待审项与下一步
 ```
+
+## 动作与混合素材复验
+
+按[参考动作与 P06 案例](code_motion_benchmark.md)对照开头、最复杂过程与结尾，混合素材段和手写工单同样适用。制作前写清哪个物件跨镜保留、什么力量或决定使它改变、切后观众多看见了什么。复杂环境与人物表演按[素材分工](mixed_media_workflow.md)选图或视频，写明与图解交接的画面位置。分别撤掉情境图、标题和旁白检查信息损失。删掉图仍一切照旧时，先考虑让图中人物或道具承担动作，或直接去掉冗余图层。
+
+review-plan 的 motion-* 和 unmapped-images 提示需回查分镜和实际素材。actions.json 用动作发生前、关键接触或转向、结果稳定三帧，不从段落问题和结论批量填充。跨切点另看相邻帧。maker1 audit 分列 technical_ok 与 motion_gate。按 AGENTS.md 查图并用 --review 复验。无同版记录则 CLI pack、push-git 和 submit 退回。通过 pack 生成的 ZIP 旁需保留 .motion-review.json 伴随文件。抽帧无法判断速度曲线、音效同步和表演力度，须在 Windows 有声预演记录实看结果，未验证项保持待审。
+
+跨题执行步骤见[从导演决定到动作复验](motion_direction.md)。制作前从 motion_plan.json 选最易丢失主体或误判因果的一段试镜。核对手势、转场、选区、证据和声音后再扩展。原版、试镜和审批记录分别保存。
+
+重剪按[全片重剪怎么验证效果](motion_direction.md#全片重剪怎么验证效果)记录同声对照、关讲解复看与原速听感。先核对本地版本和工单库，再建立独立目录。技术检查、动作抽样和观众能否读懂分别记录，动作改时后按新帧复验。
+
+多镜执行[跨镜复验](motion_direction.md#跨镜复验)。核对建立、操作与回看的共同参照和状态差异。新版验收凭据更新，旧版交接前需重新复验。
+
+## 独立视觉审片
+
+制作人只提交逐镜观察表。原 matched 仅按记录已填写解释。新版表用 inspection=recorded，未兑现用 return。表内评分、豁免或制作方附带的通过意见均无放行权。自检后查看 _layer1_stills/independent.html，机器结果在 layer1_audit.json 的 quality_floor、independent_review、motion_gate。改片后重新走 audit。旧凭据不可交接。
+
+- 本机须可运行已登录的 Codex CLI。独立会话使用临时目录、只读沙箱、全新上下文。通过 Codex 发送候选三帧、去字图、按时间抽样的画面和参考图，消耗 Codex 用量。不给项目名、导演意图、制作自评和之前的分数。审片无返回、格式错误、使用额外工具、与制作线程相同均不放行。
+- 有本地《隐藏层》源片时以 62、66、69 秒为动作对照，缺片则用邮件换位和工作台。历史基准为古巴 V2 的插头和印章。比较动作后果、跨镜关系和可见的新发现，每项 0–4，全部至少 3 且独立结论 pass 才满足审片条件。静帧无法替代连续有声预演。
+- 首版硬阈值为去字近静止单段至少 8 秒，或累计至少 9 秒且占全片至少 25%。连续套版告警、相邻变化均不足 0.3% 的低变化动作分别统计，任一类至少 3 组且达到可测组数的一半即退回。制作方不能以阅读时间、换了台词、人工评分豁免。透明叠层不能代表底片，排除在上述硬统计外，另核对实际合成。
+- 交接时从实际工单或 ZIP 重新取证，先查底线，再重新调用独立审片。即使篡改本地凭据也不能只凭它放行。失败时修复后重新审片。交接复核会增加等待时间和 Codex 用量。工作区控制者能改代码和环境，此流程不具备隔离主机的强制权限。最终批准仍归用户。
+
+## 一分钟片的计时与返工
+
+从已有定稿、音轨和授权素材开始，复用项目争取 10 分钟，定制项目尽量在一小时内完成。可按 1 分钟锁分镜、2 分钟搭主过程并试审、3 分钟扩展、2 分钟取证和独审、2 分钟有声复核预留时间。退回优先修质量，实际用时照实报。生成新素材、重新配音、上游准备、终片渲染另列，报告总时长时都算入。新项目 director/production_time.jsonl 从首次 direct 请求起累计墙钟（含空闲），自动记录导入分镜和关联导演包的 audit、review。手标片及有声复核完成时间需另记。不得以审片耗时代替总制作时长。
+
+1. 导入分镜即读 pilot_plan.json，优先试有跨镜来源的长动作。初建工单可执行 `maker1 init-motion "$B"`，按需相对引用 vendor/camera2d.js、motion3d.js、stagekit.js。stagekit.travel 做路径，layer 做空间层，press 做按压，inspect 从原图缩放至证据区域。各幕独立实现主体动作。
+2. 准备全片清单与动作。锁音全长硬切可用 `maker1 stage-actions "$D" "$B"`，手标按原规范。先写风险段和相邻入口，用 `maker1 pilot "$B" --shot auto --critique`，也可指定 shot_id。读 _layer1_stills/pilot/pilot.json 和对照页，解决问题再扩片。独立试审消耗额度，无交付效力。去掉 --critique 只做技术抽查。
+3. 保留工作目录。audit 默认复用未变的技术取证，重查改动幕、相邻幕及引用它的后镜。共享文件、时间结构或动作数量变化会扩大复检范围。timings 列明 checked、cached 和耗时。外部环境、系统字体或不确定依赖变化时用 --fresh。observed_metrics.json 只记测量值。观察草稿仍须逐镜实看，禁止批量确认。
+4. 退回后查看 _layer1_stills/last_return/repair.json。复验时同位置、同时间、可核验的旧图与新图配对供独立审片，旧结论不送审。连续两次同处退回就改动作机制和衔接。独立审片、质量底线、交接前全量重查和真实有声复核均保留。
+
+### 锁音镜头编译
+
+在项目根放 film.json。shots 的键与 storyboard.json 逐镜对应。镜头起止与动作取自导演包。contact 是接触点中心横纵比例和取景边长占短边比例，审片自动增加动作中帧附近连续五帧局部图。camera 的每行是幕内时间比例、中心 x、中心 y、缩放和可选弧度。以下为单镜结构示例。
+
+```json
+{"slug":"demo","title":"样片","width":1080,"height":1920,"common":"ink.js","audio":"assets/audio/master.m4a","images":{"photo":"media/photo.jpg"},"subtitles":[{"start_sec":0,"end_sec":1,"text":"示例"}],"shots":{"A":{"script":"A.js","camera":[[0,540,960,1],[1,520,940,1.1]],"contact":[0.4,0.5,0.32]}},"variants":{"close":{"A":{"camera":[[0,540,960,1.2]]}}}}
+```
+
+A.js 函数体由编译器传入 api。可用 api.photo('photo',0,0,1080,1920,true) 保留原图比例。镜头共享 api.move、at、box、line、text、stagekit.press 等，详见 maker/renderers/templates/shot.js。照片、素材说明及署名留在项目目录。更换机位后检查标题和字幕安全区。每次改动都要重新 compose，正式审查时指定 --director，加 --review 前先逐镜实看。
+
+### 候选试镜和 Windows 运动检查
+
+高风险段需要比较两种动作或机位时，按 [候选制作与编码后复查](nano_production.md) 使用 audition_plan.json、maker1 audition 和 compose --pick。试审和正式签发仍分开。Windows 回传后检查 qa_report.json 的 motion_scan、motion_peaks.jpg 和 pull-git 的 motion_feedback，结合实际有声画面判断是否返工。

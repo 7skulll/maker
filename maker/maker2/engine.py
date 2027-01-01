@@ -33,6 +33,7 @@ from libs.motion_kit import (
 )
 
 from maker.maker1.bundler import is_three_act
+from maker.maker2 import blender_jobs
 from maker.maker2.video import video_base, check_frames
 from maker.maker2.config import Maker2Settings
 from maker.protocol.render_bundle import ActRenderSpec, RenderManifest
@@ -304,6 +305,7 @@ class HardwareRenderEngine:
         fps: int,
         duration_frames: int,
         render_mode: str = "final",
+        frozen_scene: dict | None = None,
         encoder: str,
         alpha_codec: str,
         crf: int,
@@ -343,6 +345,7 @@ class HardwareRenderEngine:
             "maker2_act",
             {
                 "v": self.ENGINE_VERSION,
+                **({"blender": frozen_scene, "tier":render_mode} if frozen_scene else {}),
                 **({"video_v1": [c.model_dump() for c in act.video_clips]} if act.video_clips else {}),
                 "act_id": act.act_id,
                 "mode": act.mode,
@@ -403,7 +406,23 @@ class HardwareRenderEngine:
             else:
                 render_html_frames(html_file, out_path, **kwargs)
 
-        if act.mode == "opaque_html":
+        if act.blender_scene:
+            if not frozen_scene:
+                raise ValueError("Blender scene must be frozen")
+            base=work_dir/f"base_{act.act_id}.mp4"
+            layer=work_dir/f"blender_{act.act_id}.mov"
+            try:
+                _render_html_guarded(base,transparent=False)
+                blender_jobs.render_layer(self.settings,frozen_scene,work_dir,width,height,
+                                          fps,duration_frames,render_mode,layer)
+                overlay_visual_layer(base,layer,act_out,x=0,y=0,opacity=1.0,crf=crf,preset=preset,
+                    encoder=encoder,timeout_seconds=self.settings.subprocess_timeout_sec,
+                    ffmpeg_bin=self.settings.ffmpeg_bin,ffprobe_bin=self.settings.ffprobe_bin)
+                check_frames(act_out,duration_frames,self.settings)
+            finally:
+                base.unlink(missing_ok=True)
+                layer.unlink(missing_ok=True)
+        elif act.mode == "opaque_html":
             _render_html_guarded(act_out, transparent=False)
         else:
             dur_sec = duration_frames / float(fps)
@@ -574,14 +593,15 @@ class HardwareRenderEngine:
         manifest = RenderManifest.model_validate(
             json.loads((bundle_dir / "render_manifest.json").read_text(encoding="utf-8"))
         )
-        if manifest.schema_version == 2:
+        if manifest.schema_version == 2 or any(a.blender_scene for a in manifest.acts):
             from maker.maker1.bundler import validate_bundle_files
             missing = validate_bundle_files(bundle_dir, manifest)
             if missing:
                 raise FileNotFoundError(f"Missing files: {missing}")
         mode = render_mode_override or manifest.render_mode
-        if manifest.schema_version == 2 and mode == "final" and manifest.render_mode != "final":
+        if (manifest.schema_version == 2 or any(a.blender_scene for a in manifest.acts)) and mode == "final" and manifest.render_mode != "final":
             raise ValueError("Compile an approved final edit first")
+        frozen = blender_jobs.prepare(self.settings, manifest, output_dir)
         requested_enc = encoder_override or manifest.encoder or self.settings.default_encoder
         encoder, encoder_codec = self._resolve_encoder(requested_enc)
         alpha_codec = manifest.alpha_codec or self.settings.default_alpha_codec
@@ -595,7 +615,7 @@ class HardwareRenderEngine:
         if mode == "preview":
             width = _even(manifest.width // 2)
             height = _even(manifest.height // 2)
-            fps = manifest.fps if manifest.schema_version == 2 else min(15, manifest.fps)
+            fps = manifest.fps if frozen or manifest.schema_version == 2 else min(15, manifest.fps)
             fps_ratio = fps / float(manifest.fps)
             crf = max(manifest.crf, 26)
             preset = "ultrafast"
@@ -615,6 +635,9 @@ class HardwareRenderEngine:
         total_acts = len(manifest.acts)
         budget = max(1, int(self.settings.worker_budget))
         parallel = min(max(1, int(self.settings.parallel_acts)), total_acts)
+        if frozen:
+            # Keep Chromium and Cycles from competing for GPU memory across acts.
+            parallel = 1
         per_act_workers: list[int] = [workers] * total_acts
         if parallel > 1:
             # Split the manifest's shard budget across concurrent acts so the total number of
@@ -646,6 +669,7 @@ class HardwareRenderEngine:
                 crf=crf,
                 preset=preset,
                 workers=per_act_workers[idx],
+                frozen_scene=frozen.get(act.act_id),
             )
             return idx, act.act_id, vid_path, hit, round(time.time() - st, 2)
 
@@ -841,6 +865,16 @@ class HardwareRenderEngine:
             fut_cover.result()
         verify_sec = round(time.time() - t_verify, 2)
 
+        from .motion_scan import scan
+        motion_sheet = output_dir / "motion_peaks.jpg"
+        scan_start = time.monotonic()
+        try:
+            motion = scan(bundle_dir, manifest, final_mp4, fps, motion_sheet, self.settings)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, ZeroDivisionError,
+                subprocess.SubprocessError) as exc:
+            # An advisory decode must never turn a completed render into a failed job.
+            motion = dict(status="unavailable", reason=str(exc)[:240])
+        motion["elapsed_s"] = round(time.monotonic() - scan_start, 3)
         elapsed = round(time.time() - t0, 2)
         three_acts = [a.act_id for a in manifest.acts if is_three_act(a, bundle_dir / a.html_path)]
         three_webgl_backend = self.settings.three_webgl_backend or (
@@ -849,6 +883,8 @@ class HardwareRenderEngine:
         qa_summary = {
             "ok": bool(ver.get("ok", False)),
             "engine_version": self.ENGINE_VERSION,
+            "motion_scan": motion,
+            "blender_scenes": frozen,
             "job_slug": manifest.job_slug,
             "render_mode": mode,
             "encoder_used": f"{encoder} ({encoder_codec})",
@@ -877,7 +913,7 @@ class HardwareRenderEngine:
             "contact_sheet_timestamps": (sheet or {}).get("timestamps", []),
             "loudness": loud,
         }
-        if manifest.schema_version == 2:
+        if frozen or manifest.schema_version == 2:
             expected = sum(a.duration_frames for a in manifest.acts)
             qa_summary["expected_frames"] = expected
             qa_summary["actual_frames"] = check_frames(final_mp4, expected, self.settings)
@@ -939,6 +975,8 @@ class HardwareRenderEngine:
             "cover": cover_path,
             "qa_report": qa_report_path,
         }
+        if motion.get("sheet"):
+            artifacts["motion_peaks"] = motion_sheet
         if srt_path is not None:
             artifacts["subtitles"] = srt_path
         if acts_manifest_path is not None:

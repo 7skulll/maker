@@ -69,3 +69,10 @@ def app_env(tmp_path: Path) -> dict[str, Any]:
         "worker": app.state.worker,
         "db": app.state.db,
     }
+
+
+@pytest.fixture
+def transport_only(monkeypatch):
+    """Synthetic transport/codec fixtures contain no creative track. Never invoke Codex."""
+    from maker.maker1 import motion_gate
+    monkeypatch.setattr(motion_gate, "verify_release", lambda *args: {})

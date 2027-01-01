@@ -60,9 +60,13 @@ class Maker2Client:
         bundle_path = Path(bundle_path).resolve()
         tmp_zip: Path | None = None
         if bundle_path.is_dir():
+            from .motion_gate import require_review
+            require_review(bundle_path, render_mode)
             tmp_zip = pack_bundle(bundle_path)
             zip_to_send = tmp_zip
         elif bundle_path.is_file() and bundle_path.suffix.lower() == ".zip":
+            from .motion_gate import verify_release
+            verify_release(bundle_path, render_mode)
             zip_to_send = bundle_path
         else:
             raise ValueError(f"bundle_path must be a directory or .zip file: {bundle_path}")
@@ -115,7 +119,7 @@ class Maker2Client:
             if on_progress and key != last_key:
                 on_progress(prog)
                 last_key = key
-            if prog.status in {"succeeded", "failed", "canceled"}:
+            if prog.status in {"succeeded", "failed", "canceled", "waiting_blender"}:
                 return prog
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"Timed out waiting for Maker2 job {job_id}")
@@ -148,7 +152,7 @@ class Maker2Client:
         out_dir.mkdir(parents=True, exist_ok=True)
         downloaded: dict[str, Path] = {}
         for key, filename in prog.artifacts.items():
-            if contact_sheet_only and key not in {"contact_sheet", "qa_report"}:
+            if contact_sheet_only and not key.startswith("blender_") and key not in {"contact_sheet", "qa_report", "motion_peaks"}:
                 continue
             downloaded[key] = self.download_artifact(job_id, filename, out_dir / filename)
         return downloaded

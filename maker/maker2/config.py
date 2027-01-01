@@ -42,6 +42,8 @@ class Maker2Settings(BaseSettings):
     three_webgl_backend: Literal["auto", "swiftshader", "hardware"] | None = None
     max_cache_bytes: int = 10 * 1024 * 1024 * 1024  # 10 GB NVMe act cache
     subprocess_timeout_sec: float = 900.0
+    blender_path: Path | None = None
+    blender_timeout_sec: int = Field(default=7200, ge=1)
     ffmpeg_bin: str = "ffmpeg"
     ffprobe_bin: str = "ffprobe"
 

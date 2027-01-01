@@ -121,6 +121,7 @@ window.seekFrame(0, 12, {});
     assert audit["acts"]["bad_act"]["deterministic_ok"] is False
 
 
+@pytest.mark.usefixtures("transport_only")
 def test_threejs_opaque_and_transparent_hybrid_e2e_with_cache_invalidation(tmp_path: Path) -> None:
     bundle_dir = tmp_path / "three_e2e_bundle"
     (bundle_dir / "scenes").mkdir(parents=True)

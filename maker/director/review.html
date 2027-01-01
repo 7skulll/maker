@@ -44,6 +44,15 @@ for(let seq of p.sequences){
  for(let beat of s.beats)pair(box,'焦点 · '+beat.focus_target,beat.action+' → '+beat.state_change);
  pair(box,'切镜依据',s.cut_motivation);
  let st=c.staging[id];if(st)pair(box,'衔接',st.transition+' · '+st.axis+' · 观察 '+st.hold_frames+' 帧');
+ for(const cue of st?.motion||[]){
+   pair(box,'动作帧 '+cue.frames.join(' → '),cue.before+' · '+cue.camera+' · '+cue.sound);
+   if(cue.continuity){
+     const x=cue.continuity;
+     pair(box,'回看 '+x.from_shot+' · '+x.anchor,[x.baseline,x.trigger,x.result].join(' → '));
+     pair(box,'镜头与素材',x.camera_path+' · '+x.media);
+   }
+   if(cue.presenter)pair(box,'讲解员',cue.presenter);
+ }
  let asset=b.available_assets.find(a=>a.asset_id===s.asset_id);if(asset)pair(box,'来源',asset.description+' · '+asset.rel_path+' · '+asset.license_scope);
  if(Object.hasOwn(previews,s.asset_id)){let img=add(box,'img');img.alt=asset.description;img.src=previews[s.asset_id];img.style.maxWidth='100%'}
  if(s.task_id)pair(box,'任务',s.task_id+' · '+(r.budget?.jobs[s.task_id]?.status||'待核'));
