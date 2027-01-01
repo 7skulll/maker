@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 from threading import Lock
+from time import sleep
 
 from PIL import Image
 
@@ -78,8 +79,11 @@ def run(cfg, action, folder, output, width, height, samples, source=None):
             str(samples),
         ]
     )
+    # Blender helpers can inherit the current directory. Keep it out of the
+    # draft that is about to be renamed on Windows. Input/output paths are absolute.
+    cwd = vault(cfg) if action == "prepare" else folder
     result = subprocess.run(
-        args, cwd=folder, capture_output=True, timeout=cfg.blender_timeout_sec
+        args, cwd=cwd, capture_output=True, timeout=cfg.blender_timeout_sec
     )
     if result.returncode:
         raise RuntimeError(
@@ -111,6 +115,19 @@ def freeze(cfg, key, blend):
         raise ValueError("Wrong preview version")
     write(folder_for(cfg, key) / "frozen.json", record)
     return record
+
+
+def _publish_candidate(draft: Path, dest: Path) -> None:
+    """Retry transient Windows sharing/lock violations, keeping publication atomic."""
+    for delay in (0.1, 0.2, 0.4, 0.8, 1.6, 3.2):
+        try:
+            draft.rename(dest)
+            return
+        except OSError as exc:
+            if getattr(exc, "winerror", None) not in (32, 33) or dest.exists():
+                raise
+            sleep(delay)
+    draft.rename(dest)
 
 
 def candidate(cfg, contract):
@@ -150,7 +167,7 @@ def candidate(cfg, contract):
                     sheet=sha256(folder / "preview.jpg"),
                 ),
             )
-            folder.rename(dest)
+            _publish_candidate(folder, dest)
     return key
 
 
